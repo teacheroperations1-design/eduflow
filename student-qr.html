@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#6d6df2">
+  <title>كارنيه الطالب — EduFlow</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/ui-fixes.css">
+  <style>
+    body{background:radial-gradient(1100px 640px at 82% -12%,rgba(123,123,243,.24),transparent 62%),radial-gradient(880px 520px at 6% 112%,rgba(34,211,238,.14),transparent 60%),var(--bg-solid);min-height:100vh}
+    .qr-wrap{max-width:820px;margin:0 auto;padding:18px 16px 56px;position:relative;z-index:1}
+    .qr-top{display:flex;align-items:center;gap:10px;padding:12px 18px;background:var(--surface);backdrop-filter:var(--glass-blur);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:60}
+    .qr-top img{width:34px;height:34px;border-radius:10px}
+    .qr-top b{flex:1;font-size:15px;font-weight:900}
+    .qr-card{background:var(--surface);backdrop-filter:var(--glass-blur);border:1px solid var(--border);border-radius:var(--radius-xl);padding:20px;box-shadow:var(--shadow-md);margin-bottom:14px;animation:qrIn .45s both}
+    @keyframes qrIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+    .qr-hero{background:var(--stu-hero,linear-gradient(135deg,#6d6df2,#a5a5ff));color:#fff;border:none;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+    .qr-avatar{width:70px;height:70px;border-radius:50%;background:rgba(255,255,255,.25);display:grid;place-items:center;font-size:26px;font-weight:900;flex:none}
+    .qr-hmain{flex:1;min-width:200px}
+    .qr-hero h1{font-size:clamp(21px,4.6vw,30px);font-weight:900;margin:2px 0}
+    .qr-hero .qr-sub{font-size:13px;opacity:.95}
+    .qr-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:11px}
+    .qr-chip{display:inline-flex;align-items:center;gap:4px;padding:5px 12px;border-radius:99px;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.3);font-size:11.5px;font-weight:800}
+    .qr-chip b{font-family:var(--font-en)}
+    .qr-chip.warn{background:rgba(239,68,68,.34)}
+    .qr-att{display:flex;gap:12px;align-items:center;padding:14px 16px;border-radius:var(--radius);border:1px solid var(--border);background:var(--surface);margin-bottom:14px}
+    .qr-att span{font-size:24px;flex:none}
+    .qr-att b{display:block;font-size:14px}
+    .qr-att small{display:block;font-size:11.5px;color:var(--muted);margin-top:2px;line-height:1.6}
+    .qr-att.ok{border-color:rgba(34,197,94,.5);background:rgba(34,197,94,.1)}
+    .qr-att.warn{border-color:rgba(245,158,11,.5);background:rgba(245,158,11,.09)}
+    .qr-sec{font-size:16px;font-weight:900;margin:20px 0 11px;display:flex;align-items:center;gap:8px}
+    .qr-sec em{font-style:normal;font-family:var(--font-en);font-size:11.5px;background:rgba(123,123,243,.16);color:var(--accent);padding:2px 10px;border-radius:99px}
+    .qr-row{display:flex;align-items:center;justify-content:space-between;gap:11px;padding:10px 0;border-bottom:1px dashed var(--border);flex-wrap:wrap}
+    .qr-row:last-child{border-bottom:none}
+    .qr-row b{font-size:13.5px;display:block}
+    .qr-muted{color:var(--muted);font-size:11.5px;line-height:1.65}
+    .qr-badge{font-size:11px;font-weight:800;padding:4px 11px;border-radius:99px;white-space:nowrap;background:rgba(148,163,184,.16);color:var(--muted)}
+    .qr-badge.ok{background:rgba(34,197,94,.16);color:var(--success)}
+    .qr-badge.live{background:rgba(34,197,94,.2);color:var(--success)}
+    .qr-badge.soon{background:rgba(59,130,246,.16);color:var(--info)}
+    .qr-badge.closed{background:rgba(239,68,68,.14);color:var(--danger)}
+    .qr-acts{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
+    .qr-acts .btn{flex:1;min-width:150px;padding:13px}
+    .qr-center{text-align:center;padding:32px 22px}
+    .qr-big{font-size:52px;display:block;margin-bottom:10px}
+    .qr-center h1{font-size:22px;font-weight:900;margin-bottom:8px}
+    .qr-center p{color:var(--text-2);font-size:13.5px;line-height:1.9;margin-bottom:16px}
+    .qr-manual{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:10px}
+    .qr-input{flex:1;min-width:160px;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--input-bg);color:var(--text);font-family:var(--font-en);font-size:15px;font-weight:700;text-transform:uppercase;text-align:center}
+    .qr-err{color:var(--danger);font-size:12.5px;font-weight:700;min-height:18px;margin-bottom:8px}
+    .qr-empty{text-align:center;color:var(--muted);font-size:13px;padding:16px}
+    .qr-wel{border-color:rgba(123,123,243,.5);background:linear-gradient(150deg,rgba(123,123,243,.13),var(--surface))}
+    .qr-welhead{text-align:center;margin-bottom:18px}
+    .qr-welhead .qr-big{font-size:50px;margin-bottom:6px}
+    .qr-welhead h1{font-size:clamp(22px,5vw,30px);font-weight:900}
+    .qr-welhead p{color:var(--text-2);font-size:13.5px;line-height:1.9;margin-top:6px}
+    .qr-idgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:9px;margin-bottom:16px}
+    .qr-idbox{background:var(--surface-solid);border:1px solid var(--border);border-radius:var(--radius-sm);padding:11px}
+    .qr-idbox span{display:block;font-size:10.5px;color:var(--muted);font-weight:800;margin-bottom:3px}
+    .qr-idbox b{font-size:13.5px;font-weight:800;word-break:break-word}
+    .qr-idbox.hi{border-color:rgba(245,158,11,.5);background:rgba(245,158,11,.09)}
+    .qr-idbox.hi b{font-family:var(--font-en);font-size:22px;color:var(--warning);letter-spacing:1px}
+    .qr-copy{margin-top:7px;padding:4px 12px;border-radius:99px;border:1px solid var(--border);background:var(--surface);color:var(--text-2);font-family:inherit;font-size:10.5px;font-weight:800;cursor:pointer}
+    .qr-copy:hover{border-color:var(--accent);color:var(--accent)}
+    .qr-note{background:rgba(59,130,246,.1);border:1px solid rgba(59,130,246,.3);color:var(--text-2);border-radius:var(--radius-sm);padding:11px 14px;font-size:12.5px;line-height:1.85;margin-bottom:14px}
+    .qr-note.warn{background:rgba(245,158,11,.1);border-color:rgba(245,158,11,.35);color:var(--warning);font-weight:700}
+    .qr-pwbox{background:var(--surface-solid);border:1px dashed var(--border);border-radius:var(--radius-sm);padding:12px;margin-bottom:14px}
+    .qr-pwrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    .qr-pwrow input{flex:1;min-width:150px;padding:10px 13px;border-radius:10px;border:1px solid var(--border);background:var(--input-bg);color:var(--text);font-family:var(--font-en);font-size:14px;font-weight:700}
+    .qr-gcard{border:1px solid var(--border);border-radius:var(--radius);padding:13px;background:var(--surface-solid);margin-bottom:9px}
+    .qr-ghead{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+    .qr-ghead b{font-size:14.5px}
+    .qr-gsched{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+    .qr-gsched span{font-size:10.5px;background:rgba(123,123,243,.12);border:1px solid rgba(123,123,243,.28);color:var(--accent);border-radius:99px;padding:2px 9px;font-weight:700}
+    .qr-feats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:9px;margin-bottom:14px}
+    .qr-feat{background:var(--surface-solid);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;text-align:center}
+    .qr-feat span{font-size:24px;display:block;margin-bottom:4px}
+    .qr-feat b{font-size:12.5px;display:block}
+    .qr-feat small{font-size:10.5px;color:var(--muted);line-height:1.55;display:block;margin-top:2px}
+    .qr-ok{width:100%;padding:16px;font-size:17px;font-weight:900}
+    @media (max-width:560px){.qr-hero{flex-direction:column;text-align:center}.qr-idgrid{grid-template-columns:1fr 1fr}.qr-feats{grid-template-columns:1fr 1fr}}
+  </style>
+</head>
+<body>
+  <header class="qr-top">
+    <img data-brand-logo src="icon.svg" alt="">
+    <b data-brand-name>EduFlow</b>
+    <button class="btn btn-ghost btn-icon" data-theme-toggle aria-label="الثيم">☀️</button>
+  </header>
+  <main class="qr-wrap" id="qrRoot">
+    <div class="qr-card qr-center"><span class="qr-big">⏳</span><h1>بيقرا الكارنيه…</h1></div>
+  </main>
+
+  <script src="js/boot/health-check.js"></script>
+  <script type="module">
+    // Old printed barcodes land here: /student-qr.html?code=EDU-8532
+    // Also accepts incoming SSO: /student-qr.html?h=<handoff>
+    import { initCore, initDatabase, applyBranding } from './js/core/init.js';
+    import { repo } from './js/core/repo.js';
+    import { auth } from './js/core/auth.js';
+    import { EventBus } from './js/core/bus.js';
+    import { confetti } from './js/ui/components/confetti.js';
+    import { acceptIncoming } from './js/core/sso.js';
+    import { mountPlatformLinks } from './js/ui/family/platform-links.js';
+
+    const root = document.getElementById('qrRoot');
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const up = s => String(s ?? '').trim().toUpperCase().replace(/[\s\-_.]/g, '');
+    const pad = n => String(n).padStart(2, '0');
+    const todayISO = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+    const initials = n => String(n || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('');
+    const AR = { Saturday: 'السبت', Sunday: 'الأحد', Monday: 'الاثنين', Tuesday: 'الثلاثاء', Wednesday: 'الأربعاء', Thursday: 'الخميس', Friday: 'الجمعة' };
+    const JS_DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const fmt12 = t => { const [h, m] = String(t || '0:0').split(':').map(Number); return (h % 12 === 0 ? 12 : h % 12) + ':' + pad(m || 0) + ' ' + (h < 12 ? 'ص' : 'م'); };
+    const fmt = n => Number(n || 0).toLocaleString('en-US');
+    window._pageReady = true;
+
+    boot().catch(err => {
+      root.innerHTML = `<div class="qr-card qr-center"><span class="qr-big">⚠️</span><h1>مشكلة في التحميل</h1>
+        <p>${esc(err?.message || err)}</p><div class="qr-acts"><a class="btn btn-primary" href="index.html">الرئيسية</a></div></div>`;
+    });
+    async function boot(){
+      initCore(); await initDatabase(); try { await applyBranding(); } catch {}
+      const params = new URLSearchParams(location.search);
+      const me = auth.getCurrentUser();
+      if(me && ['admin', 'assistant', 'teacher'].includes(me.role)){
+        const code = params.get('code');
+        const page = me.role === 'admin' ? 'pages/admin.html' : me.role === 'teacher' ? 'pages/teacher.html' : 'pages/assistant.html';
+        const dest = page + (code ? '?scan=' + encodeURIComponent(code) : '');
+        root.innerHTML = `<div class="qr-card qr-center"><span class="qr-big">🛡️</span><h1>أهلاً ${esc(me.name)}</h1><p>بنفتح لوحتك…</p><div class="qr-acts"><a class="btn btn-primary" href="${dest}">افتح اللوحة ←</a></div></div>`;
+        setTimeout(() => location.replace(dest), 800); return;
+      }
+      // incoming SSO
+      if(params.get('h')){
+        try {
+          const { payload, student } = acceptIncoming();
+          if(student){ try { auth.quickLogin(student.id); } catch {} if(!student.welcomeAckAt){ welcome(student); return; } returning(student); return; }
+          root.innerHTML = `<div class="qr-card qr-center"><span class="qr-big">🔎</span><h1>مفيش حساب مطابق</h1>
+            <p>وصلتنا بيانات <b>${esc(payload?.name || '')}</b> بس مش مسجّل هنا. كلّم الإدارة.</p>
+            <div class="qr-acts"><a class="btn btn-primary" href="pages/register.html">📝 سجّل طلب</a><button class="btn btn-ghost" id="qrIdent">🔑 عندي كود</button></div></div>`;
+          document.getElementById('qrIdent').onclick = identify; return;
+        } catch(e){
+          root.innerHTML = `<div class="qr-card qr-center"><span class="qr-big">⛔</span><h1>الرابط مش صالح</h1><p>${esc(e.message)}</p>
+            <div class="qr-acts"><button class="btn btn-primary" id="qrIdent2">🔑 ادخل بكودك</button></div></div>`;
+          document.getElementById('qrIdent2').onclick = identify; return;
+        }
+      }
+      const code = (params.get('code') || '').trim();
+      if(!code){ identify(); return; }
+      const s = findStudent(code);
+      if(!s){ unknown(code); return; }
+      try { auth.quickLogin(s.id); } catch {}
+      if(!s.welcomeAckAt){ welcome(s); return; }
+      returning(s);
+    }
+    function findStudent(code){
+      const k = up(code);
+      const list = repo.query('users', u => u.role === 'student');
+      return list.find(u => up(u.code) === k)
+        || list.find(u => up(u.legacyCode) === k || up(u.studentId) === k || (Array.isArray(u.legacyCodes) && u.legacyCodes.some(c => up(c) === k)))
+        || null;
+    }
+    const groupsOf = sid => repo.query('groups', g => (g.studentIds || []).includes(sid));
+    function slotsOf(g){ const raw = Array.isArray(g?.schedules) ? g.schedules.filter(s => s && s.day && s.time) : []; return raw.length ? raw : (g?.day && g?.time ? [{ day: g.day, time: g.time }] : []); }
+    function sessionsToday(sid){
+      const d = todayISO(), wd = JS_DAYS[new Date().getDay()];
+      const cancelled = repo.get('cancelledSessions', 'cs_' + d)?.groups || [];
+      const extra = repo.get('dayOverrides', d)?.extra || [];
+      return groupsOf(sid).map(g => {
+        if(cancelled.includes(g.id)) return null;
+        const ex = extra.filter(e => e.gid === g.id);
+        const t = ex.length ? ex[ex.length - 1].time : slotsOf(g).find(s => s.day === wd)?.time;
+        if(!t) return null;
+        const [h, m] = String(t).split(':').map(Number);
+        const start = (h || 0) * 60 + (m || 0);
+        const now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes();
+        return { g, time: t, open: nowMin >= start - 15 && nowMin <= start + 15, before: nowMin < start - 15 };
+      }).filter(Boolean);
+    }
+    async function copy(t){
+      try { await navigator.clipboard.writeText(t); }
+      catch { const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch {} ta.remove(); }
+    }
+    /* ---------- FIRST TIME ---------- */
+    function welcome(s){
+      const gs = groupsOf(s.id);
+      const pw = String(s.password || '123456');
+      const due = gs.reduce((x, g) => {
+        const fee = Number(s.customFee) > 0 ? Number(s.customFee) : Number(g.monthlyFee) || 0;
+        const paid = repo.query('payments', p => p.studentId === s.id && p.groupId === g.id && !p.unregistered).reduce((a, p) => a + Number(p.amount || 0), 0);
+        return x + Math.max(0, fee - paid);
+      }, 0);
+      root.innerHTML = `
+        <div class="qr-card qr-wel">
+          <div class="qr-welhead"><span class="qr-big">🎉</span><h1>أهلاً ${esc(s.name)}!</h1>
+            <p>دي صفحتك التعريفية — بتظهر <b>مرة واحدة بس</b> على أي جهاز.<br>احفظ كودك والباسورد، وغيّر الباسورد لو حابب، وبعدين ادخل داشبوردك.</p></div>
+          <div class="qr-idgrid">
+            <div class="qr-idbox"><span>كودك (للدخول والباركود)</span><b style="font-family:var(--font-en);font-size:19px;color:var(--accent)">${esc(s.code || '—')}</b><button class="qr-copy" data-copy="${esc(s.code || '')}">📋 نسخ</button></div>
+            <div class="qr-idbox hi"><span>🔑 الباسورد الحالي</span><b id="qrPwShow">${esc(pw)}</b><button class="qr-copy" data-copy="${esc(pw)}">📋 نسخ</button></div>
+            <div class="qr-idbox"><span>الصف</span><b>${esc(s.grade || '—')}</b></div>
+            <div class="qr-idbox"><span>المرحلة</span><b>${esc(s.stage || '—')}</b></div>
+            <div class="qr-idbox"><span>موبايلك</span><b style="font-family:var(--font-en)">${esc(s.phone || 'مش مسجّل')}</b></div>
+            <div class="qr-idbox"><span>ولي الأمر</span><b>${esc(s.parentName || '—')}</b></div>
+            <div class="qr-idbox"><span>موبايل ولي الأمر</span><b style="font-family:var(--font-en)">${esc(s.parentPhone || '—')}</b></div>
+            <div class="qr-idbox"><span>المدرسة</span><b>${esc(s.school || '—')}</b></div>
+          </div>
+          ${s.parentAccess ? `<div class="qr-note"><b>👨‍👩‍👦 دخول ولي الأمر:</b> من صفحة الدخول يختار «ولي أمر» ويكتب موبايل <b style="font-family:var(--font-en)">${esc(s.parentPhone || '')}</b> وكود المتابعة <b style="font-family:var(--font-en)">${esc(s.parentAccess)}</b>.</div>` : ''}
+          <div class="qr-pwbox"><b style="font-size:13.5px;display:block;margin-bottom:8px">🔐 غيّر الباسورد (اختياري)</b>
+            <div class="qr-pwrow"><input id="qrNewPw" type="text" placeholder="باسورد جديد (6 أحرف على الأقل)" autocomplete="off"><button class="btn btn-ghost" id="qrSavePw">حفظ</button></div>
+            <div class="qr-err" id="qrPwErr"></div></div>
+          <div class="qr-sec">🗂️ مجموعاتك <em>${gs.length}</em></div>
+          ${gs.length ? gs.map(g => {
+            const t = repo.get('users', g.teacherId);
+            const fee = Number(s.customFee) > 0 ? Number(s.customFee) : Number(g.monthlyFee) || 0;
+            return `<div class="qr-gcard"><div class="qr-ghead"><div><b>${esc(g.name)}</b><div class="qr-muted">${esc(t?.name || '')}${g.center ? ' · 🏢 ' + esc(g.center) : ''}</div></div>
+              <span class="qr-badge ok">${fmt(fee)} ج/شهر · ${g.sessionsPerMonth || 8} حصص</span></div>
+              <div class="qr-gsched">${slotsOf(g).map(x => `<span>${AR[x.day] || x.day} ${fmt12(x.time)}</span>`).join('')}</div></div>`;
+          }).join('') : '<div class="qr-empty">لسه مش متسجّل في مجموعة — كلّم الإدارة</div>'}
+          ${due ? `<div class="qr-note warn">💰 المتبقي عليك حالياً: <b>${fmt(due)}</b> ج</div>` : ''}
+          <div id="qrPlatformsWel"></div>
+          <div class="qr-sec">✨ المنصة بتعمل إيه لك؟</div>
+          <div class="qr-feats">
+            <div class="qr-feat"><span>📸</span><b>حضور بالباركود</b><small>امسح كارنيهك وقت الحصة وسجّل حضورك</small></div>
+            <div class="qr-feat"><span>✨</span><b>نقاط وجوايز</b><small>كل حضور ونجاح بيديك نقاط تبدّلها</small></div>
+            <div class="qr-feat"><span>📊</span><b>درجاتك</b><small>امتحاناتك ونتايجك ومراجعتها محلولة</small></div>
+            <div class="qr-feat"><span>📋</span><b>سبورة الحصة</b><small>ملخص الحصة والواجب وصور السبورة</small></div>
+            <div class="qr-feat"><span>🗓️</span><b>جدولك</b><small>مواعيدك كلها في مكان واحد</small></div>
+            <div class="qr-feat"><span>👨‍👩‍👦</span><b>متابعة ولي الأمر</b><small>يشوف حضورك ودرجاتك ومدفوعاتك</small></div>
+          </div>
+          <div class="qr-note warn">⚠️ صوّر الشاشة أو انسخ الباسورد قبل ما تدوس الزرار — الصفحة دي مش هتظهر تاني.</div>
+          <button class="btn btn-primary qr-ok" id="qrEnter">🎓 ادخل داشبوردي</button>
+        </div>`;
+      mountPlatformLinks(root.querySelector('#qrPlatformsWel'), { student: s, note: false });
+      root.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => { await copy(b.dataset.copy); b.textContent = '✅ اتنسخ'; setTimeout(() => b.textContent = '📋 نسخ', 1400); });
+      document.getElementById('qrSavePw').onclick = () => {
+        const v = document.getElementById('qrNewPw').value.trim();
+        const err = document.getElementById('qrPwErr'); err.textContent = '';
+        if(v.length < 6){ err.textContent = 'الباسورد 6 أحرف على الأقل'; return; }
+        const fresh = repo.get('users', s.id);
+        repo.set('users', s.id, { ...fresh, password: v });
+        try { EventBus.publish('users:changed', { id: s.id }); } catch {}
+        document.getElementById('qrPwShow').textContent = v;
+        root.querySelectorAll('[data-copy]')[1]?.setAttribute('data-copy', v);
+        document.getElementById('qrNewPw').value = '';
+        confetti(70);
+        err.style.color = 'var(--success)'; err.textContent = 'اتغيّر الباسورد ✅ احفظه';
+        setTimeout(() => { err.textContent = ''; err.style.color = ''; }, 3000);
+      };
+      document.getElementById('qrEnter').onclick = () => {
+        const fresh = repo.get('users', s.id) || s;
+        repo.set('users', s.id, { ...fresh, welcomeAckAt: Date.now(), welcomeAckDevice: navigator.userAgent.slice(0, 60) });
+        try { EventBus.publish('users:changed', { id: s.id }); } catch {}
+        confetti(150);
+        location.href = 'pages/student.html';
+      };
+    }
+    /* ---------- RETURNING ---------- */
+    function returning(s){
+      const d = todayISO();
+      const sessions = sessionsToday(s.id);
+      const open = sessions.filter(x => x.open);
+      const already = new Set(repo.query('checkIns', c => c.studentId === s.id && c.date === d).map(c => c.groupId));
+      let att = null;
+      if(open.length && !already.has(open[0].g.id)){
+        const g = open[0].g, id = 'ci_' + s.id + '_' + g.id + '_' + d;
+        if(!repo.get('checkIns', id)){
+          repo.set('checkIns', id, { id, studentId: s.id, groupId: g.id, date: d, at: Date.now(), method: 'qr', via: 'door', by: s.id, status: 'pending', source: 'qr' });
+          att = { ok: true, msg: 'اتسجّلت حاضر في ' + g.name }; confetti(130);
+        } else att = { ok: true, msg: 'إنت مسجّل حاضر في ' + g.name + ' بالفعل' };
+      } else if(already.size){
+        const g = groupsOf(s.id).find(x => already.has(x.id));
+        att = { ok: true, msg: 'إنت مسجّل حاضر في ' + (g?.name || 'حصتك') };
+      }
+      const gs = groupsOf(s.id);
+      root.innerHTML = `
+        <div class="qr-card qr-hero">
+          <span class="qr-avatar">${esc(initials(s.name))}</span>
+          <div class="qr-hmain"><h1>أهلاً ${esc(String(s.name || '').split(' ')[0])} 👋</h1>
+            <div class="qr-sub">${esc(s.grade || '—')} · <b style="font-family:var(--font-en)">${esc(s.code || '')}</b></div>
+            <div class="qr-chips"><span class="qr-chip">🗂️ <b>${gs.length}</b> مجموعة</span><span class="qr-chip">📸 حضورك بالكارنيه</span></div></div>
+        </div>
+        ${att ? `<div class="qr-att ok"><span>✅</span><div><b>${esc(att.msg)}</b><small>الإدارة هتعتمد الحضور ونقاطك تتضاف ✨</small></div></div>`
+          : `<div class="qr-att"><span>🌙</span><div><b>مفيش حصة شغالة دلوقتي</b><small>الحضور بيفتح قبل الحصة بـ15 دقيقة وبيقفل بعدها بـ15 دقيقة</small></div></div>`}
+        <div id="qrPlatforms"></div>
+        <div class="qr-acts"><a class="btn btn-primary" href="pages/student.html">🎓 داشبوردي</a><a class="btn btn-ghost" href="pages/parent.html?child=${encodeURIComponent(s.id)}">👨‍👩‍👦 ولي الأمر</a></div>
+        <div class="qr-sec">📅 حصصك النهاردة</div>
+        <div class="qr-card">${sessions.length ? sessions.map(x => `<div class="qr-row"><div><b>${esc(x.g.name)}</b><div class="qr-muted">${esc(x.g.center || '')} · <span style="font-family:var(--font-en)">${esc(x.time)}</span></div></div>
+          <span class="qr-badge ${already.has(x.g.id) ? 'ok' : x.open ? 'live' : x.before ? 'soon' : 'closed'}">${already.has(x.g.id) ? 'حضرت ✅' : x.open ? 'شغالة 🟢' : x.before ? 'لسه ⏳' : 'قفلت 🔒'}</span></div>`).join('') : '<div class="qr-empty">🌙 مفيش حصص ليك النهاردة</div>'}</div>
+        <div class="qr-acts"><button class="btn btn-ghost" id="qrOther">🔄 طالب تاني</button><a class="btn btn-ghost" data-brand-wa href="https://wa.me/201505497845" target="_blank" rel="noopener">💬 الدعم</a></div>`;
+      mountPlatformLinks(root.querySelector('#qrPlatforms'), { student: s });
+      document.getElementById('qrOther').onclick = () => { try { auth.logout(); } catch {} identify(); };
+    }
+    function unknown(code){
+      root.innerHTML = `<div class="qr-card qr-center"><span class="qr-big">🤔</span><h1>الكود مش مسجّل</h1>
+        <p>الكود <b style="font-family:var(--font-en)">${esc(code)}</b> مش موجود عندنا.</p>
+        <div class="qr-acts"><a class="btn btn-primary" href="pages/about.html">ℹ️ من نحن</a><a class="btn btn-ghost" href="pages/register.html">📝 سجّل طلب</a><button class="btn btn-ghost" id="qrRetry">🔑 كود تاني</button></div></div>`;
+      document.getElementById('qrRetry').onclick = identify;
+    }
+    function identify(){
+      root.innerHTML = `<div class="qr-card qr-center"><span class="qr-big">🎓</span><h1>كارنيه الطالب</h1>
+        <p>اكتب كودك اللي على الكارنيه (مثال <b style="font-family:var(--font-en)">EDU-8532</b>).</p>
+        <div class="qr-manual"><input class="qr-input" id="qrCode" placeholder="EDU-0000" autocomplete="off"><button class="btn btn-primary" id="qrGo">دخول ←</button></div>
+        <div class="qr-err" id="qrErr"></div>
+        <div class="qr-acts"><a class="btn btn-ghost" href="pages/about.html">ℹ️ من نحن</a><a class="btn btn-ghost" href="index.html">🔑 دخول عادي</a></div></div>`;
+      const go = () => {
+        const v = document.getElementById('qrCode').value.trim();
+        const err = document.getElementById('qrErr'); err.textContent = '';
+        if(!v){ err.textContent = 'اكتب الكود'; return; }
+        const s = findStudent(v);
+        if(!s){ err.textContent = 'الكود مش موجود — تأكد منه أو كلّم الإدارة'; return; }
+        location.href = 'student-qr.html?code=' + encodeURIComponent(s.code);
+      };
+      document.getElementById('qrGo').onclick = go;
+      document.getElementById('qrCode').onkeydown = e => { if(e.key === 'Enter') go(); };
+      setTimeout(() => document.getElementById('qrCode')?.focus(), 100);
+    }
+  </script>
+</body>
+</html>

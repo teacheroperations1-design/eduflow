@@ -1,0 +1,46 @@
+/* Attendance — present/absent only, percentages, approval modal, geo settings */
+.at-live{display:flex;flex-direction:column;gap:10px}
+.at-live.is-open{border-color:rgba(34,197,94,.5);box-shadow:0 0 0 1px rgba(34,197,94,.25),0 10px 30px rgba(34,197,94,.15)}
+.at-window{display:flex;flex-direction:column;gap:5px}
+.at-livefeed{display:flex;gap:6px;flex-wrap:wrap}
+.at-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:99px;background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.3);color:var(--success);font-size:11px;font-weight:700}
+.at-chip b{font-family:var(--font-en);font-size:10.5px}
+.at-pending,.at-roster{margin-bottom:12px;display:flex;flex-direction:column;gap:10px}
+.at-roster.is-done{opacity:.82;border-color:rgba(34,197,94,.35)}
+.at-pct{display:flex;align-items:center;gap:8px;min-width:130px}
+.at-pct .progress{flex:1}
+.ap-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:11px 14px;margin-bottom:12px}
+.ap-head b{font-size:15px}
+.ap-list{display:flex;flex-direction:column;gap:7px;max-height:48vh;overflow-y:auto;padding-inline-end:4px}
+.ap-row{display:flex;align-items:center;gap:10px;padding:9px 11px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface-solid);flex-wrap:wrap}
+.ap-name{flex:1;min-width:120px}
+.ap-name b{font-size:13px;display:block}
+.ap-src{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ap-time{font-family:var(--font-en);font-size:11px;font-weight:800;color:var(--accent);background:rgba(99,102,241,.12);padding:2px 8px;border-radius:99px}
+.ap-status{max-width:124px}
+.ap-foot{display:flex;gap:8px;align-items:center;margin-top:12px;padding-top:10px;border-top:1px dashed var(--border);font-size:13px;font-weight:800;color:var(--muted)}
+.ap-foot b{font-family:var(--font-en);font-size:18px;color:var(--success)}
+.cg-gate{margin-bottom:14px;display:flex;flex-direction:column;gap:10px}
+.cg-gatehead{display:flex;align-items:center;gap:10px}
+.cg-gatehead b{font-size:15px}
+.cg-gatebody{display:flex;gap:14px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.cg-toggle{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:700;cursor:pointer;flex:1;min-width:240px}
+.cg-toggle input{width:18px;height:18px;accent-color:var(--color-primary);flex:none}
+.cg-fields{display:flex;gap:10px;align-items:flex-end}
+.cg-fields label{display:block;font-size:11px;font-weight:800;color:var(--muted);margin-bottom:4px}
+.cg-fields .input{max-width:120px}
+.cg-geoinfo{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:11.5px;background:var(--surface-solid);border:1px solid var(--border);border-radius:var(--radius-xs);padding:7px 10px}
+.cg-geoinfo.warn{background:rgba(245,158,11,.1);border-color:rgba(245,158,11,.35);color:var(--warning);font-weight:700}
+.cg-preview{background:var(--surface);border:1px dashed var(--border);border-radius:var(--radius-sm);padding:11px 13px;font-size:12.5px;line-height:1.8;color:var(--text-2)}
+.cg-ring{position:relative;height:96px;margin-top:10px;border-radius:var(--radius-sm);background:repeating-linear-gradient(45deg,rgba(148,163,184,.08),rgba(148,163,184,.08) 6px,transparent 6px,transparent 12px);display:grid;place-items:center;overflow:hidden}
+.cg-ring i{position:absolute;width:calc(var(--r) * 1.6);height:calc(var(--r) * 1.6);min-width:36px;min-height:36px;border-radius:50%;background:radial-gradient(circle,rgba(34,197,94,.3),rgba(34,197,94,.08));border:2px dashed rgba(34,197,94,.6)}
+.cg-ring span{position:relative;z-index:1;font-size:11.5px;font-weight:800;color:var(--success)}
+.ob-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px}
+.ob-card{display:flex;flex-direction:column;gap:8px}
+.ob-card.is-pending{border-inline-start:3px solid var(--warning)}
+.ob-card.is-pay{border-inline-start-color:var(--danger)}
+.ob-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ob-head b{font-size:13.5px}
+.ob-reason{font-size:13px;line-height:1.85;color:var(--text-2);background:var(--surface-solid);border:1px solid var(--border);border-radius:var(--radius-sm);padding:9px 12px}
+.ob-reply{font-size:12.5px;color:var(--accent);background:rgba(99,102,241,.1);border-radius:var(--radius-sm);padding:8px 12px;line-height:1.7}
+@media (max-width:640px){.ap-status{max-width:112px}.ap-src{width:100%;order:3}.cg-fields{width:100%}.cg-fields .input{flex:1;max-width:none}}

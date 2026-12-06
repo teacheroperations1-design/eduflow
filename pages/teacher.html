@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#6366f1">
+  <title>لوحة الأستاذ — EduFlow</title>
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800;900&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/ui-fixes.css">
+  <link rel="stylesheet" href="../css/pages/users.css">
+  <link rel="stylesheet" href="../css/pages/ledger.css">
+  <link rel="stylesheet" href="../css/pages/schedule.css">
+  <link rel="stylesheet" href="../css/pages/portal.css">
+  <link rel="stylesheet" href="../css/pages/portals.css">
+</head>
+<body>
+  <div class="admin-layout">
+    <aside class="ef-sidebar">
+      <div class="ps-brand">
+        <img data-brand-logo src="../icon.svg" alt="">
+        <div><b data-brand-name>EduFlow</b><span data-brand-company>Habbash Group</span></div>
+      </div>
+      <div class="ps-me" id="psMe"></div>
+      <nav id="sideNav" class="ps-nav-list"></nav>
+      <div class="ps-sidefoot">
+        <a class="pv-muted" data-brand-wa href="https://wa.me/201505497845" target="_blank" rel="noopener">💬 دعم <b class="num" data-brand-support>01505497845</b></a>
+        <button class="btn btn-ghost btn-sm" data-logout>تسجيل خروج</button>
+      </div>
+    </aside>
+    <div>
+      <header class="ef-topbar">
+        <button class="btn btn-ghost btn-icon ef-menu-btn" data-menu aria-label="القائمة">☰</button>
+        <h1 id="pageTitle" class="ps-title">🏠 الرئيسية</h1>
+        <div class="ps-top">
+          <button class="btn btn-ghost btn-icon" data-search title="بحث (Ctrl+K)">🔎</button>
+          <button class="btn btn-ghost btn-icon" data-bell title="الإشعارات">🔔</button>
+          <button class="btn btn-ghost btn-icon" data-theme-toggle>☀️</button>
+          <span data-user-chip></span>
+        </div>
+      </header>
+      <div class="ps-subbar">
+        <div class="ps-banner" id="psBanner" hidden></div>
+        <div class="ps-kids" id="psChildren" hidden></div>
+      </div>
+      <main class="ef-main" id="sectionRoot">
+        <div class="card"><div class="skeleton" style="height:22px;width:42%;margin-bottom:14px"></div><div class="skeleton" style="height:150px"></div></div>
+      </main>
+    </div>
+  </div>
+  <script src="../js/boot/health-check.js"></script>
+  <script type="module" src="../js/boot/teacher.js"></script>
+</body>
+</html>

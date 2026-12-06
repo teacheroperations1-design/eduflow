@@ -1,0 +1,40 @@
+/* Teacher portal (tc-*) + shared portal polish */
+.tc-hero{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;border-radius:var(--radius-xl);padding:22px 24px;margin-bottom:16px;background:linear-gradient(135deg,#1e293b,#312e81 58%,#1e3a8a);color:#fff;box-shadow:0 16px 42px rgba(49,46,129,.32);position:relative;overflow:hidden}
+html[data-theme="light"] .tc-hero{background:linear-gradient(135deg,#e0e7ff,#ede9fe 58%,#dbeafe);color:var(--text)}
+.tc-hero::after{content:"";position:absolute;width:260px;height:260px;top:-120px;inset-inline-start:-70px;border-radius:50%;background:radial-gradient(circle,rgba(167,139,250,.4),transparent 66%);filter:blur(34px);pointer-events:none}
+.tc-hero h2{font-size:22px;font-weight:900;margin:4px 0 2px;position:relative}
+.tc-hero .pv-eyebrow,.tc-hero .pv-muted{position:relative;color:inherit;opacity:.85}
+.tc-hero-stats{position:relative;display:flex;gap:10px;flex-wrap:wrap}
+.tc-hero-stats>div{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.26);border-radius:var(--radius);padding:12px 18px;text-align:center;min-width:88px}
+html[data-theme="light"] .tc-hero-stats>div{background:rgba(255,255,255,.7);border-color:rgba(99,102,241,.2)}
+.tc-hero-stats b{display:block;font-family:var(--font-en);font-size:22px;font-weight:800}
+.tc-hero-stats span{font-size:11px;opacity:.9;font-weight:700}
+.tc-next{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:16px}
+.tc-next b{font-size:17px;display:block;margin:2px 0 8px}
+.tc-count{font-family:var(--font-en);font-variant-numeric:tabular-nums;font-size:32px;font-weight:800;color:var(--accent);text-shadow:0 0 26px var(--primary-glow)}
+.tc-shortcuts{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:16px 0}
+.tc-sc{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;border-radius:var(--radius);border:1px solid var(--border);background:var(--surface);backdrop-filter:var(--glass-blur);color:var(--text);font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;transition:var(--trans)}
+.tc-sc span{font-size:22px}
+.tc-sc:hover{transform:translateY(-2px);border-color:var(--accent);box-shadow:0 8px 22px var(--primary-glow)}
+.tc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
+.tc-card{display:flex;flex-direction:column;gap:10px}
+.tc-dot{width:12px;height:12px;border-radius:50%;flex:none;box-shadow:0 0 0 3px rgba(99,102,241,.14)}
+
+/* shared polish for portal tables & cards */
+.ps-subbar+.ef-main{padding-top:16px}
+.pv-row .btn{white-space:nowrap}
+.pv-list .pv-row:hover{border-color:rgba(99,102,241,.35)}
+@media (max-width:640px){
+  .tc-hero{padding:18px}
+  .tc-hero h2{font-size:18px}
+  .tc-count{font-size:26px}
+  .tc-grid{grid-template-columns:1fr}
+  .tc-shortcuts{grid-template-columns:repeat(3,1fr)}
+  .tc-hero-stats>div{padding:10px 14px;min-width:74px}
+}
+@media (max-width:400px){ .tc-shortcuts{grid-template-columns:repeat(2,1fr)} }
+@media print{
+  .ps-subbar,.pv-bar,.pv-acts,.tc-shortcuts,.btn{display:none!important}
+  .tc-hero,.pp-hero{background:#fff!important;color:#000!important;box-shadow:none!important;border:1px solid #ddd}
+  .tc-hero-stats>div{background:#f6f6f6!important;border-color:#ddd!important}
+}

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#6d6df2">
+  <title>الدخول الموحّد — EduFlow</title>
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/ui-fixes.css">
+  <style>
+    body{background:radial-gradient(1000px 600px at 80% -10%,rgba(123,123,243,.24),transparent 62%),var(--bg-solid);min-height:100vh}
+    .sr-wrap{max-width:560px;margin:0 auto;padding:24px 16px 60px;position:relative;z-index:1}
+    .sr-top{display:flex;align-items:center;gap:10px;padding:12px 18px;background:var(--surface);backdrop-filter:var(--glass-blur);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:60}
+    .sr-top img{width:34px;height:34px;border-radius:10px}
+    .sr-top b{flex:1;font-size:15px;font-weight:900}
+    .sr-card{background:var(--surface);backdrop-filter:var(--glass-blur);border:1px solid var(--border);border-radius:var(--radius-xl);padding:30px 24px;text-align:center;box-shadow:var(--shadow-md);animation:srIn .4s both}
+    @keyframes srIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+    .sr-card.ok{border-color:rgba(34,197,94,.5)}
+    .sr-card.warn{border-color:rgba(245,158,11,.5)}
+    .sr-card.bad{border-color:rgba(239,68,68,.5)}
+    .sr-ico{font-size:50px;display:block;margin-bottom:10px}
+    .sr-card h1{font-size:22px;font-weight:900;margin-bottom:8px}
+    .sr-card p{color:var(--text-2);font-size:13.5px;line-height:1.9;margin-bottom:16px}
+    .sr-acts{display:flex;gap:9px;flex-wrap:wrap;justify-content:center}
+    .sr-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:12px 20px;border-radius:12px;border:none;background:linear-gradient(135deg,var(--color-primary),var(--primary-dark));color:#fff;font-family:inherit;font-weight:800;font-size:14px;cursor:pointer;text-decoration:none!important;transition:var(--trans)}
+    .sr-btn:hover{transform:translateY(-2px);box-shadow:0 10px 26px var(--primary-glow)}
+    .sr-btn.ghost{background:var(--surface-solid);border:1px solid var(--border);color:var(--text-2)}
+    .sr-data{width:100%;text-align:start;margin-bottom:14px;background:var(--surface-solid);border:1px solid var(--border);border-radius:var(--radius-sm);padding:11px 13px}
+    .sr-row{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:5px 0;border-bottom:1px dashed var(--border)}
+    .sr-row:last-child{border:none}
+    .sr-row span{color:var(--muted);font-weight:700}
+  </style>
+</head>
+<body>
+  <header class="sr-top">
+    <img data-brand-logo src="../icon.svg" alt="">
+    <b data-brand-name>EduFlow</b>
+    <button class="btn btn-ghost btn-icon" data-theme-toggle aria-label="الثيم">☀️</button>
+  </header>
+  <main class="sr-wrap" id="ssoRoot">
+    <div class="sr-card"><span class="sr-ico">⏳</span><h1>بيحمّل…</h1></div>
+  </main>
+  <script src="../js/boot/health-check.js"></script>
+  <script type="module" src="../js/boot/sso-receiver.js"></script>
+</body>
+</html>

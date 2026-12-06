@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#6d6df2">
+  <title>لوحة الأدمن — EduFlow</title>
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/ui-fixes.css">
+  <link rel="stylesheet" href="../css/pages/admin.css">
+  <link rel="stylesheet" href="../css/pages/admin-home.css">
+  <link rel="stylesheet" href="../css/pages/users.css">
+  <link rel="stylesheet" href="../css/pages/finance.css">
+  <link rel="stylesheet" href="../css/pages/ledger.css">
+  <link rel="stylesheet" href="../css/pages/points.css">
+  <link rel="stylesheet" href="../css/pages/schedule.css">
+  <style>
+    :root{--sbw:282px;--sbr:78px}
+    html,body{margin:0;padding:0;min-height:100%;overflow-x:hidden}
+    body{background:var(--bg-solid,#080c22)}
+    .ef-app{display:block;min-height:100vh;width:100%}
+
+    /* RTL: inline-start = RIGHT → sidebar pinned right, content offset right */
+    .ef-sidebar{position:fixed;inset-inline-start:0;top:0;bottom:0;width:var(--sbw);
+      background:linear-gradient(190deg,#101a35 0%,#0d1428 60%,#0b1122 100%);
+      border-inline-end:1px solid rgba(123,123,243,.16);
+      padding:16px 12px 14px;display:flex;flex-direction:column;gap:9px;z-index:1200;overflow:visible;
+      box-shadow:-2px 0 34px rgba(2,6,23,.45);transition:width .26s cubic-bezier(.2,.8,.3,1)}
+    .ef-sidebar::before{content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:2px;
+      background:linear-gradient(180deg,#7b7bf3,#a5a5ff 45%,#22d3ee);opacity:.55}
+    .sb-scroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;gap:5px;padding-inline-end:4px}
+    .sb-scroll::-webkit-scrollbar{width:8px}
+    .sb-scroll::-webkit-scrollbar-track{background:rgba(123,123,243,.08);border-radius:99px;margin:4px 0}
+    .sb-scroll::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#7b7bf3,#a5a5ff);border-radius:99px;border:2px solid transparent;background-clip:padding-box}
+    .sb-scroll::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,#a5a5ff,#22d3ee);background-clip:padding-box}
+    .sb-scroll{scrollbar-width:thin;scrollbar-color:#7b7bf3 rgba(123,123,243,.08)}
+
+    .ef-main-wrap{margin-inline-start:var(--sbw);min-width:0;display:flex;flex-direction:column;min-height:100vh;
+      transition:margin-inline-start .26s cubic-bezier(.2,.8,.3,1)}
+    .ef-topbar{position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:9px;height:64px;padding:0 16px;
+      background:rgba(11,17,34,.86);backdrop-filter:blur(16px);border-bottom:1px solid rgba(123,123,243,.14)}
+    .ef-topbar h1{flex:1;min-width:0;font-size:16px;font-weight:900;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .ef-main{flex:1;padding:16px;min-width:0}
+    .ef-menu-btn,.ef-nav-close,.ef-overlay{display:none}
+
+    .ad-brand{display:flex;align-items:center;gap:11px;padding-bottom:13px;min-height:58px;flex:none;
+      border-bottom:1px solid rgba(123,123,243,.14)}
+    .ad-logo{width:44px;height:44px;flex:none;border-radius:13px;padding:5px;box-sizing:border-box;
+      background:linear-gradient(150deg,#ffffff,#e8ecff);border:1px solid rgba(123,123,243,.4);
+      box-shadow:0 6px 18px rgba(109,109,242,.3);display:grid;place-items:center;overflow:hidden}
+    .ad-logo img{width:100%;height:100%;object-fit:contain;display:block}
+    .ad-brand .bt{min-width:0;flex:1}
+    .ad-brand b{display:block;font-size:14.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#f1f5f9}
+    .ad-brand small{display:block;font-size:10.5px;color:#8f9cb8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+    .ad-rolechip{font-size:10px;font-weight:800;padding:5px 12px;border-radius:99px;flex:none;align-self:flex-start;
+      background:linear-gradient(135deg,rgba(123,123,243,.24),rgba(34,211,238,.12));border:1px solid rgba(123,123,243,.4);color:#b4b4ff}
+    .ad-navgroup{font-size:9.5px;font-weight:800;color:#7d8aa6;margin:13px 2px 5px;letter-spacing:.5px;white-space:nowrap}
+    .ad-nav{display:flex;align-items:center;gap:10px;width:100%;padding:11px 12px;border-radius:12px;border:1px solid transparent;
+      background:transparent;color:#c3cddf;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;
+      text-align:start;transition:background .16s,color .16s,transform .16s;position:relative;min-width:0;flex:none}
+    .ad-nav:hover{background:rgba(123,123,243,.13);color:#fff;transform:translateX(-2px)}
+    .ad-nav.active{background:linear-gradient(135deg,#7b7bf3,#6d6df2);color:#fff;border-color:rgba(165,165,255,.5);
+      box-shadow:0 8px 22px rgba(109,109,242,.36)}
+    .ad-nav span{font-size:17px;flex:none;width:22px;text-align:center;line-height:1}
+    .ad-nav b{flex:1;font-weight:inherit;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .ad-dot{display:none;font-style:normal;min-width:19px;height:19px;padding:0 5px;border-radius:99px;
+      background:linear-gradient(135deg,#ef4444,#dc2626);color:#fff;font-family:var(--font-en,'Poppins',monospace);
+      font-size:10px;font-weight:800;place-items:center;flex:none;box-shadow:0 0 0 2px rgba(11,17,34,.9)}
+    .ad-dot.is-new{display:grid}
+    .ad-sidefoot{padding-top:12px;border-top:1px solid rgba(123,123,243,.14);display:flex;flex-direction:column;gap:7px;flex:none}
+    .ad-support{font-size:11px;color:#8f9cb8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .ad-top-actions{display:flex;align-items:center;gap:5px;min-width:0}
+
+    .ef-rail-btn{position:absolute;inset-inline-end:-15px;top:50%;transform:translateY(-50%);
+      width:30px;height:56px;border-radius:0 15px 15px 0;border:1px solid rgba(123,123,243,.3);
+      border-inline-start:none;background:linear-gradient(180deg,#1a2440,#0d1428);color:#a5a5ff;cursor:pointer;
+      font-size:12px;display:grid;place-items:center;z-index:5;transition:.18s;box-shadow:4px 0 16px rgba(2,6,23,.4)}
+    html[dir="ltr"] .ef-rail-btn{border-radius:15px 0 0 15px}
+    .ef-rail-btn:hover{background:linear-gradient(180deg,#7b7bf3,#6d6df2);color:#fff;width:34px}
+
+    /* collapsed rail */
+    body.ef-rail{--sbw:var(--sbr)}
+    body.ef-rail .ef-sidebar{padding:14px 8px}
+    body.ef-rail .ad-brand{justify-content:center;padding-bottom:11px}
+    body.ef-rail .ad-brand .bt,body.ef-rail .ad-rolechip{display:none}
+    body.ef-rail .ad-logo{width:40px;height:40px}
+    body.ef-rail .ad-navgroup{font-size:0;margin:10px auto 4px;height:2px;width:30px;background:rgba(123,123,243,.28);border-radius:99px}
+    body.ef-rail .ad-nav{justify-content:center;padding:12px 0;gap:0}
+    body.ef-rail .ad-nav:hover{transform:none}
+    body.ef-rail .ad-nav b{display:none}
+    body.ef-rail .ad-nav span{font-size:19px;width:auto}
+    body.ef-rail .ad-dot{position:absolute;top:3px;inset-inline-end:6px;min-width:15px;height:15px;font-size:8.5px;padding:0 3px}
+    body.ef-rail .ad-support{display:none}
+    body.ef-rail .ad-sidefoot .btn{width:100%;padding:10px 0;font-size:0;min-height:40px}
+    body.ef-rail .ad-sidefoot .btn::before{content:"🚪";font-size:16px}
+    body.ef-rail .ad-sidefoot .btn[data-cn]::before{content:"📣"}
+    body.ef-rail .sb-scroll{align-items:center;padding-inline-end:0}
+
+    @media (max-width:1024px){
+      :root{--sbw:0px}
+      .ef-sidebar,body.ef-rail .ef-sidebar{width:min(302px,88vw);padding:16px 12px;
+        transform:translateX(102%);transition:transform .28s cubic-bezier(.2,.8,.3,1);box-shadow:-20px 0 55px rgba(2,6,23,.6)}
+      html[dir="ltr"] .ef-sidebar{transform:translateX(-102%)}
+      .ef-sidebar.open{transform:translateX(0)!important}
+      .ef-main-wrap,body.ef-rail .ef-main-wrap{margin-inline-start:0}
+      body.ef-rail .ad-brand{justify-content:flex-start}
+      body.ef-rail .ad-brand .bt,body.ef-rail .ad-rolechip,body.ef-rail .ad-nav b,body.ef-rail .ad-support{display:block}
+      body.ef-rail .ad-logo{width:44px;height:44px}
+      body.ef-rail .ad-nav{justify-content:flex-start;padding:11px 12px;gap:10px}
+      body.ef-rail .ad-navgroup{font-size:9.5px;height:auto;width:auto;background:none;margin:13px 2px 5px}
+      body.ef-rail .ad-dot{position:static;min-width:19px;height:19px;font-size:10px;padding:0 5px}
+      body.ef-rail .ad-sidefoot .btn{padding:9px 14px;font-size:12px}
+      body.ef-rail .ad-sidefoot .btn::before{content:none}
+      body.ef-rail .sb-scroll{align-items:stretch;padding-inline-end:4px}
+      .ef-menu-btn{display:inline-grid!important;place-items:center}
+      .ef-rail-btn{display:none!important}
+      .ef-nav-close{display:grid;place-items:center;position:absolute;top:13px;inset-inline-end:13px;width:30px;height:30px;
+        border-radius:9px;border:1px solid rgba(123,123,243,.3);background:rgba(123,123,243,.12);color:#c3cddf;cursor:pointer;font-size:13px;z-index:6}
+      .ef-overlay{display:block;position:fixed;inset:0;background:rgba(4,7,20,.66);backdrop-filter:blur(3px);
+        opacity:0;pointer-events:none;transition:opacity .25s;z-index:1150}
+      .ef-overlay.show{opacity:1;pointer-events:auto}
+      .ef-topbar{height:56px;padding:0 10px;gap:6px}
+      .ef-topbar h1{font-size:14px}
+      .ef-main{padding:11px}
+    }
+    @media (max-width:640px){
+      .ad-top-actions [data-user-chip] .uc-txt{display:none!important}
+      .ad-top-actions .btn-icon{width:32px;height:32px;font-size:14px;padding:0}
+      .ad-top-actions [data-search]{display:none}
+      .ef-topbar h1{font-size:13px}
+      .ef-main{padding:9px}
+    }
+  </style>
+</head>
+<body class="ad-body">
+  <div class="ef-app">
+    <aside class="ef-sidebar ad-side" id="efSidebar">
+      <div class="ad-brand">
+        <span class="ad-logo"><img data-brand-logo src="../icon.svg" alt=""></span>
+        <div class="bt"><b data-brand-name>EduFlow</b><small data-brand-company>Habbash Group</small></div>
+      </div>
+      <span class="ad-rolechip" id="adRoleChip">🛡️ أدمن · إداري</span>
+      <div class="sb-scroll"><nav id="sideNav"></nav></div>
+      <div class="ad-sidefoot">
+        <div class="ad-support">📞 دعم <b class="num" data-brand-phone>01505497845</b></div>
+        <button class="btn btn-ghost btn-sm" data-logout>تسجيل خروج</button>
+      </div>
+    </aside>
+    <div class="ef-main-wrap">
+      <header class="ef-topbar ad-top">
+        <button class="btn btn-ghost btn-icon ef-menu-btn" data-menu aria-label="القائمة">☰</button>
+        <h1 id="pageTitle">🛡️ لوحة المنصة</h1>
+        <div class="ad-top-actions">
+          <button class="btn btn-ghost btn-icon" data-search aria-label="بحث">🔎</button>
+          <button class="btn btn-ghost btn-icon" data-theme-toggle aria-label="الثيم">☀️</button>
+          <button class="btn btn-ghost btn-icon" data-bell aria-label="الإشعارات">🔔</button>
+          <span data-user-chip></span>
+        </div>
+      </header>
+      <main class="ef-main" id="sectionRoot">
+        <div class="card"><div class="skeleton" style="height:20px;width:40%;margin-bottom:12px"></div><div class="skeleton" style="height:120px"></div></div>
+      </main>
+    </div>
+  </div>
+  <script src="../js/boot/health-check.js"></script>
+  <script type="module" src="../js/boot/admin.js"></script>
+</body>
+</html>

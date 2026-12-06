@@ -1,0 +1,27 @@
+/* Student profile page */
+.sp-wrap{max-width:1180px;margin:0 auto}
+.sp-toptitle{font-size:16px;font-weight:800;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sp-hero{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:20px;border-radius:var(--radius-xl);background:linear-gradient(135deg,rgba(99,102,241,.18),rgba(167,139,250,.1));border:1px solid rgba(99,102,241,.32);margin-bottom:14px}
+.sp-hmain{flex:1;min-width:220px}
+.sp-hmain h2{font-size:23px;font-weight:900;line-height:1.35}
+.sp-hsub{color:var(--muted);font-size:12.5px;margin-top:3px}
+.sp-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.sp-qr{width:104px;height:104px;background:#fff;padding:6px;border-radius:12px;flex:none}
+.sp-actions{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.sp-tabs{margin-bottom:14px}
+.sp-block{margin-bottom:12px}
+.sp-gline{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:9px 0;border-bottom:1px dashed var(--border)}
+.sp-gline:last-child{border-bottom:none}
+.sp-gline b{font-size:13.5px}
+.sp-gnums{display:flex;gap:6px;flex-wrap:wrap}
+.sp-call{display:flex;flex-direction:column;gap:8px}
+.sp-callline{background:var(--surface-solid);border:1px solid var(--border);border-inline-start:3px solid var(--color-primary);border-radius:var(--radius-sm);padding:10px 13px;font-size:13.5px;font-weight:700;line-height:1.8}
+.kpi.is-warn::before{background:linear-gradient(180deg,#f59e0b,#ef4444)}
+.kpi.is-ok::before{background:linear-gradient(180deg,#22c55e,#10b981)}
+@media (max-width:640px){.sp-hero{padding:16px}.sp-hmain h2{font-size:19px}.sp-qr{width:84px;height:84px}.sp-actions .btn{flex:1 1 calc(50% - 4px)}}
+@media print{
+  .ef-topbar,.sp-actions,.sp-tabs,.btn{display:none!important}
+  .sp-hero{background:#fff!important;border:1px solid #ddd!important;color:#000!important}
+  .sp-wrap{max-width:none}
+  .card{break-inside:avoid}
+}

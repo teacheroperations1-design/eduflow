@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#6d6df2">
+  <meta name="description" content="بوابة الطالب — امسح الباركود، سجّل حضورك، وافتح كل منصاتك بحساب واحد.">
+  <title>بوابة الطالب — EduFlow</title>
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/ui-fixes.css">
+  <style>
+    body{background:radial-gradient(1100px 640px at 82% -12%,rgba(123,123,243,.24),transparent 62%),radial-gradient(880px 520px at 6% 112%,rgba(34,211,238,.14),transparent 60%),var(--bg-solid);min-height:100vh}
+    .hub-wrap{max-width:780px;margin:0 auto;padding:18px 16px 56px;position:relative;z-index:1}
+    .hub-top{display:flex;align-items:center;gap:10px;padding:12px 18px;background:var(--surface);backdrop-filter:var(--glass-blur);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:60}
+    .hub-top img{width:34px;height:34px;border-radius:10px}
+    .hub-top b{flex:1;font-size:15px;font-weight:900}
+    .hub-card{background:var(--surface);backdrop-filter:var(--glass-blur);border:1px solid var(--border);border-radius:var(--radius-xl);padding:20px;box-shadow:var(--shadow-md);margin-bottom:14px;animation:hubIn .45s both}
+    @keyframes hubIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+    .hub-center{text-align:center;padding:32px 22px}
+    .hub-big{font-size:52px;display:block;margin-bottom:10px}
+    .hub-center h1{font-size:22px;font-weight:900;margin-bottom:8px}
+    .hub-center p{color:var(--text-2);font-size:13.5px;line-height:1.9;margin-bottom:16px}
+    .hub-centeracts{display:flex;gap:9px;justify-content:center;flex-wrap:wrap}
+    .hub-hero{display:flex;gap:16px;align-items:center;flex-wrap:wrap;border-radius:var(--radius-xl);padding:22px;background:var(--stu-hero,linear-gradient(135deg,#6d6df2,#a5a5ff));color:#fff;margin-bottom:14px;box-shadow:0 20px 50px rgba(109,109,242,.35)}
+    .hub-qr{width:104px;height:104px;background:#fff;padding:6px;border-radius:13px;flex:none}
+    .hub-hmain{flex:1;min-width:200px}
+    .hub-eyebrow{font-size:11px;font-weight:800;opacity:.9}
+    .hub-hero h1{font-size:clamp(21px,4.4vw,28px);font-weight:900;margin:3px 0}
+    .hub-sub{font-size:12.5px;opacity:.94}
+    .hub-old{background:rgba(255,255,255,.24);padding:1px 8px;border-radius:99px;font-weight:800}
+    .hub-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:11px}
+    .hub-chip{display:inline-flex;align-items:center;gap:4px;padding:5px 12px;border-radius:99px;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.3);font-size:11.5px;font-weight:800}
+    .hub-chip b{font-family:var(--font-en)}
+    .hub-chip.warn{background:rgba(239,68,68,.34)}
+    .hub-chip.ok{background:rgba(34,197,94,.3)}
+    .hub-att{display:flex;gap:12px;align-items:center;padding:14px 16px;border-radius:var(--radius);margin-bottom:14px;border:1px solid var(--border);background:var(--surface)}
+    .hub-att span{font-size:24px;flex:none}
+    .hub-att b{display:block;font-size:14px}
+    .hub-att small{display:block;font-size:11.5px;color:var(--muted);margin-top:2px;line-height:1.6}
+    .hub-att.ok{border-color:rgba(34,197,94,.5);background:rgba(34,197,94,.1)}
+    .hub-att.warn{border-color:rgba(245,158,11,.5);background:rgba(245,158,11,.09)}
+    .hub-att.idle{opacity:.85}
+    .hub-notice{background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.4);color:var(--warning);border-radius:var(--radius-sm);padding:10px 14px;font-size:12.5px;font-weight:700;line-height:1.8;margin-bottom:14px}
+    .hub-sec{font-size:16px;font-weight:900;margin:20px 0 11px}
+    .hub-apps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:11px}
+    .hub-app{display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center;padding:18px 12px;border-radius:var(--radius-lg);border:1px solid var(--border);background:var(--surface);color:var(--text);text-decoration:none!important;transition:transform .22s,box-shadow .22s,border-color .22s;animation:hubIn .5s both}
+    .hub-app:hover{transform:translateY(-4px);border-color:var(--accent);box-shadow:0 14px 34px var(--primary-glow)}
+    .hub-app.primary{border-color:rgba(123,123,243,.5);background:linear-gradient(135deg,rgba(123,123,243,.16),var(--surface))}
+    .hub-app.off{opacity:.5;pointer-events:none}
+    .hub-aico{font-size:32px}
+    .hub-app b{font-size:15px;font-weight:900}
+    .hub-app small{font-size:11px;color:var(--muted);line-height:1.6}
+    .hub-app em{font-style:normal;font-size:11.5px;font-weight:800;color:var(--accent);margin-top:4px}
+    .hub-app em.off{color:var(--muted)}
+    .hub-srow{display:flex;align-items:center;justify-content:space-between;gap:11px;padding:10px 0;border-bottom:1px dashed var(--border);flex-wrap:wrap}
+    .hub-srow:last-child{border-bottom:none}
+    .hub-srow b{font-size:13.5px;display:block}
+    .hub-muted{color:var(--muted);font-size:11.5px}
+    .hub-badge{font-size:11px;font-weight:800;padding:4px 11px;border-radius:99px;white-space:nowrap;background:rgba(148,163,184,.16);color:var(--muted)}
+    .hub-badge.ok{background:rgba(34,197,94,.16);color:var(--success)}
+    .hub-badge.live{background:rgba(34,197,94,.2);color:var(--success)}
+    .hub-badge.soon{background:rgba(59,130,246,.16);color:var(--info)}
+    .hub-badge.closed{background:rgba(239,68,68,.14);color:var(--danger)}
+    .hub-empty{text-align:center;color:var(--muted);font-size:13px;padding:16px}
+    .hub-manual{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:10px}
+    .hub-input{flex:1;min-width:160px;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--input-bg);color:var(--text);font-family:var(--font-en);font-size:15px;font-weight:700;text-transform:uppercase;text-align:center}
+    .hub-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:12px 20px;border-radius:12px;border:none;background:linear-gradient(135deg,var(--color-primary),var(--primary-dark));color:#fff;font-family:inherit;font-weight:800;font-size:14px;cursor:pointer;text-decoration:none!important;transition:var(--trans)}
+    .hub-btn:hover{transform:translateY(-2px);box-shadow:0 10px 26px var(--primary-glow)}
+    .hub-btn.ghost{background:var(--surface-solid);border:1px solid var(--border);color:var(--text-2)}
+    .hub-btn.sm{padding:6px 12px;font-size:11.5px}
+    .hub-err{color:var(--danger);font-size:12.5px;font-weight:700;min-height:18px;margin-bottom:8px}
+    .hub-foot{display:flex;gap:9px;flex-wrap:wrap;justify-content:center;margin-top:18px}
+    .hub-staffhead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+    .hub-staffhead h1{font-size:20px;font-weight:900}
+    .hub-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:8px}
+    .hub-stat{background:var(--surface-solid);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;text-align:center}
+    .hub-stat b{display:block;font-family:var(--font-en);font-size:22px;font-weight:800;color:var(--accent)}
+    .hub-stat span{font-size:10.5px;color:var(--muted);font-weight:700}
+    .hub-stat.ok{border-color:rgba(34,197,94,.4)}
+    .hub-stat.warn{border-color:rgba(245,158,11,.4)}
+    .hub-stat.bad{border-color:rgba(239,68,68,.45)}
+    .hub-test{border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;margin-top:10px;background:var(--surface-solid)}
+    .hub-test.ok{border-color:rgba(34,197,94,.45)}
+    .hub-test.bad{border-color:rgba(239,68,68,.5)}
+    .hub-test b{font-size:14.5px;display:block;margin-bottom:3px}
+    @media (max-width:560px){.hub-hero{flex-direction:column;text-align:center}.hub-apps{grid-template-columns:1fr}.hub-grid{grid-template-columns:repeat(2,1fr)}}
+  </style>
+</head>
+<body>
+  <header class="hub-top">
+    <img data-brand-logo src="../icon.svg" alt="">
+    <b data-brand-name>EduFlow</b>
+    <button class="btn btn-ghost btn-icon" data-theme-toggle aria-label="الثيم">☀️</button>
+  </header>
+  <main class="hub-wrap" id="hubRoot">
+    <div class="hub-card hub-center"><span class="hub-big">⏳</span><h1>بيحمّل…</h1></div>
+  </main>
+  <script src="../js/boot/health-check.js"></script>
+  <script type="module" src="../js/boot/portal-hub.js"></script>
+</body>
+</html>

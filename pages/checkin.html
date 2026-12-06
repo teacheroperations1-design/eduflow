@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#6d6df2">
+  <title>تشيك-إن — EduFlow</title>
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800;900&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/ui-fixes.css">
+  <style>
+    .ck-wrap{max-width:640px;margin:0 auto;padding:20px 16px 60px;position:relative;z-index:1}
+    .ck-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px;position:sticky;top:0;z-index:60;background:var(--surface);backdrop-filter:var(--glass-blur);border-bottom:1px solid var(--border)}
+    .ck-top b{font-size:15px}
+    .ck-card{background:var(--surface);backdrop-filter:var(--glass-blur);border:1px solid var(--border);border-radius:var(--radius-xl);padding:22px;box-shadow:var(--shadow-md);margin-bottom:14px}
+    .ck-id{display:flex;gap:18px;align-items:center;flex-wrap:wrap;background:var(--stu-hero);color:#fff;border:none}
+    .ck-qr{width:130px;height:130px;background:#fff;padding:7px;border-radius:14px;flex:none}
+    .ck-idtxt{flex:1;min-width:180px}
+    .ck-idtxt h2{font-size:21px;font-weight:900}
+    .ck-code{font-family:var(--font-en);font-size:15px;font-weight:700;opacity:.95;margin:2px 0}
+    .ck-meta{font-size:12.5px;opacity:.9}
+    .ck-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+    .ck-chips .chip{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.3);color:#fff}
+    .ck-shead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+    .ck-shead b{font-size:16px;flex:1;min-width:140px}
+    .ck-state{margin:12px 0 6px}
+    .ck-count{font-family:var(--font-en);font-variant-numeric:tabular-nums;font-size:34px;font-weight:800;color:var(--stu-counter);text-align:center;margin:6px 0 14px;text-shadow:0 0 24px rgba(165,165,255,.5)}
+    .ck-btn{width:100%;padding:14px;font-size:15px}
+    .ck-err{text-align:center}
+    .ck-emoji{font-size:46px;display:block;margin-bottom:8px}
+    .ck-err h2{font-size:19px;margin-bottom:6px}
+    .ck-err p{color:var(--muted);font-size:13.5px;line-height:1.8;margin-bottom:14px}
+    .ck-foot{text-align:center;color:var(--muted);font-size:12.5px;line-height:1.8;padding:8px}
+    @media (max-width:480px){ .ck-id{flex-direction:column;text-align:center} .ck-chips{justify-content:center} .ck-count{font-size:28px} }
+  </style>
+</head>
+<body>
+  <header class="ck-top">
+    <b>📸 تشيك-إن الحضور</b>
+    <div style="display:flex;gap:6px;align-items:center">
+      <button class="btn btn-ghost btn-icon" data-theme-toggle>☀️</button>
+      <button class="btn btn-ghost btn-sm" data-logout>خروج</button>
+    </div>
+  </header>
+  <main class="ck-wrap" id="checkinRoot">
+    <div class="ck-card"><div class="skeleton" style="height:22px;width:45%;margin-bottom:14px"></div><div class="skeleton" style="height:130px"></div></div>
+  </main>
+  <script src="../js/boot/health-check.js"></script>
+  <script type="module" src="../js/boot/checkin.js"></script>
+</body>
+</html>

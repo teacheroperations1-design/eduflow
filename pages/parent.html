@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#6d6df2">
+  <title>متابعة ولي الأمر — EduFlow</title>
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <link rel="stylesheet" href="../css/ui-fixes.css">
+  <link rel="stylesheet" href="../css/pages/ledger.css">
+  <link rel="stylesheet" href="../css/pages/users.css">
+  <link rel="stylesheet" href="../css/pages/student-pro.css">
+  <link rel="stylesheet" href="../css/pages/portal.css">
+  <link rel="stylesheet" href="../css/pages/portal-pro.css">
+  <link rel="stylesheet" href="../css/pages/portals.css">
+  <style>
+    /* guaranteed shell — sidebar never eats the main area */
+    html,body{margin:0;padding:0;min-height:100%}
+    .ef-app{display:flex;align-items:stretch;min-height:100vh;width:100%}
+    .ef-sidebar{width:272px;flex:0 0 272px;position:sticky;top:0;height:100vh;overflow-y:auto;
+      background:var(--surface-solid,#0f172a);border-inline-start:1px solid var(--border,rgba(148,163,184,.18));
+      padding:16px 13px;display:flex;flex-direction:column;gap:10px;z-index:1200}
+    .ef-main-wrap{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
+    .ef-topbar{position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:9px;height:64px;padding:0 14px;
+      background:var(--surface,rgba(30,41,59,.72));backdrop-filter:blur(14px);
+      border-bottom:1px solid var(--border,rgba(148,163,184,.18))}
+    .ef-topbar h1{flex:1;min-width:0;font-size:16px;font-weight:900;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .ef-main{flex:1;padding:16px;min-width:0}
+    .ef-menu-btn{display:none}
+    .ef-overlay{display:none}
+    .ps-brand{display:flex;align-items:center;gap:10px;padding-bottom:12px;border-bottom:1px solid var(--border,rgba(148,163,184,.18))}
+    .ps-brand img{width:38px;height:38px;border-radius:11px}
+    .ps-brand b{display:block;font-size:14.5px;font-weight:900}
+    .ps-brand small{display:block;font-size:10.5px;color:var(--muted,#94a3b8)}
+    .ps-kids{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:4px}
+    .ps-kid{font-size:10.5px;font-weight:800;padding:3px 10px;border-radius:99px;background:rgba(123,123,243,.16);color:#a5a5ff}
+    .ps-navgroup{font-size:10px;font-weight:800;color:var(--muted,#94a3b8);margin:10px 0 4px;letter-spacing:.4px}
+    .ps-nav{display:flex;align-items:center;gap:9px;width:100%;padding:11px 12px;border-radius:12px;border:1px solid transparent;
+      background:transparent;color:var(--text-2,#cbd5e1);font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;text-align:start;transition:.16s}
+    .ps-nav:hover{background:rgba(123,123,243,.1);color:var(--text,#f1f5f9)}
+    .ps-nav.active{background:linear-gradient(135deg,#7b7bf3,#6d6df2);color:#fff;box-shadow:0 8px 20px rgba(109,109,242,.3)}
+    .ps-nav span{font-size:17px;flex:none}
+    .ps-nav b{flex:1;font-weight:inherit}
+    .ps-sidefoot{margin-top:auto;padding-top:12px;border-top:1px solid var(--border,rgba(148,163,184,.18));display:flex;flex-direction:column;gap:7px}
+    .ps-support{font-size:11px;color:var(--muted,#94a3b8)}
+    .ps-top-actions{display:flex;align-items:center;gap:5px}
+    .ef-nav-close{display:none}
+    @media (max-width:1024px){
+      .ef-sidebar{position:fixed;inset-inline-end:0;top:0;width:min(300px,88vw);flex:none;
+        transform:translateX(102%);transition:transform .28s cubic-bezier(.2,.8,.3,1);box-shadow:-18px 0 50px rgba(2,6,23,.5)}
+      html[dir="ltr"] .ef-sidebar{transform:translateX(-102%)}
+      .ef-sidebar.open{transform:translateX(0)!important}
+      .ef-main-wrap{width:100%;flex:1 1 100%}
+      .ef-menu-btn{display:inline-grid!important;place-items:center}
+      .ef-nav-close{display:grid;place-items:center;position:absolute;top:10px;inset-inline-start:10px;width:30px;height:30px;
+        border-radius:9px;border:1px solid var(--border);background:var(--surface);color:var(--text-2);cursor:pointer;font-size:13px}
+      .ef-overlay{display:block;position:fixed;inset:0;background:rgba(4,7,20,.6);backdrop-filter:blur(3px);
+        opacity:0;pointer-events:none;transition:opacity .25s;z-index:1150}
+      .ef-overlay.show{opacity:1;pointer-events:auto}
+      .ef-topbar{height:56px;padding:0 10px}
+      .ef-topbar h1{font-size:14px}
+      .ef-main{padding:11px}
+    }
+    @media (max-width:640px){ .ps-top-actions [data-user-chip] .uc-txt{display:none!important} }
+  </style>
+</head>
+<body class="ps-body">
+  <div class="ef-app">
+    <aside class="ef-sidebar ps-side" id="efSidebar">
+      <div class="ps-brand">
+        <img data-brand-logo src="../icon.svg" alt="">
+        <div><b data-brand-name>EduFlow</b><small data-brand-company>Habbash Group</small></div>
+      </div>
+      <nav id="sideNav" class="ps-nav-list"></nav>
+      <div class="ps-sidefoot">
+        <div class="ps-support">📞 دعم <b class="num" data-brand-phone>01505497845</b></div>
+        <button class="btn btn-ghost btn-sm" data-logout>تسجيل خروج</button>
+      </div>
+    </aside>
+    <div class="ef-main-wrap">
+      <header class="ef-topbar ps-top">
+        <button class="btn btn-ghost btn-icon ef-menu-btn" data-menu aria-label="القائمة">☰</button>
+        <h1 id="pageTitle">🏠 نظرة عامة</h1>
+        <div class="ps-top-actions">
+          <button class="btn btn-ghost btn-icon" data-theme-toggle aria-label="الثيم">☀️</button>
+          <button class="btn btn-ghost btn-icon" data-bell aria-label="الإشعارات">🔔</button>
+          <span data-user-chip></span>
+        </div>
+      </header>
+      <main class="ef-main" id="sectionRoot">
+        <div class="card"><div class="skeleton" style="height:20px;width:40%;margin-bottom:12px"></div><div class="skeleton" style="height:120px"></div></div>
+      </main>
+    </div>
+  </div>
+  <script src="../js/boot/health-check.js"></script>
+  <script type="module" src="../js/boot/parent.js"></script>
+</body>
+</html>
