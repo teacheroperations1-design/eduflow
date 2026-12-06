@@ -1,4 +1,4 @@
-// Admin boot — adds the Online desk. Settings stays last.
+// Admin boot — adds Platform Status. Settings stays last.
 import { bootPage, safeMount } from './common-page.js';
 import { repo } from '../core/repo.js';
 import { EventBus } from '../core/bus.js';
@@ -37,31 +37,31 @@ function attachStudentDelete(el, re){
   const anchors = el.querySelectorAll('[data-profile],[data-health],[data-details]');
   const seen = new Set();
   anchors.forEach(a => {
-    const sid = a.dataset.profile || a.dataset.health || a.dataset.details;
-    if(!sid || seen.has(sid)) return;
-    const u = repo.get('users', sid);
+    const id = a.dataset.profile || a.dataset.health || a.dataset.details;
+    if(!id || seen.has(id)) return;
+    const u = repo.get('users', id);
     if(!u || u.role !== 'student') return;
     const row = a.closest('tr') || a.closest('.sh-card') || a.closest('.card');
     if(!row) return;
     const host = row.querySelector('.hub-row-actions') || row.querySelector('td:last-child') || row;
-    if(host.querySelector('[data-st-del="'+sid+'"]')) return;
-    seen.add(sid);
+    if(host.querySelector('[data-st-del="'+id+'"]')) return;
+    seen.add(id);
     const b = document.createElement('button');
-    b.className = 'btn btn-danger btn-sm'; b.setAttribute('data-st-del', sid);
+    b.className = 'btn btn-danger btn-sm'; b.setAttribute('data-st-del', id);
     b.title = 'حذف الطالب'; b.textContent = '🗑️';
-    b.onclick = () => deleteStudent(sid, re);
+    b.onclick = () => deleteStudent(id, re);
     host.appendChild(b);
   });
 }
-function deleteStudent(sid, done){
-  const s = repo.get('users', sid);
+function deleteStudent(id, done){
+  const s = repo.get('users', id);
   if(!s){ toast.error('الطالب مش موجود'); return; }
-  const gs = repo.list('groups').filter(g=>(g.studentIds||[]).map(String).includes(String(sid)));
+  const gs = repo.list('groups').filter(g=>(g.studentIds||[]).map(String).includes(String(id)));
   const counts = {
-    pay: repo.query('payments',p=>p.studentId===sid).length,
-    att: repo.query('attendance',a=>(a.records||[]).some(r=>r.studentId===sid)).length,
-    pts: repo.query('manualPoints',p=>p.studentId===sid).length,
-    ex: repo.query('examAttempts',a=>a.studentId===sid).length
+    pay: repo.query('payments',p=>p.studentId===id).length,
+    att: repo.query('attendance',a=>(a.records||[]).some(r=>r.studentId===id)).length,
+    pts: repo.query('manualPoints',p=>p.studentId===id).length,
+    ex: repo.query('examAttempts',a=>a.studentId===id).length
   };
   openModal({
     title:'🗑️ حذف '+s.name, wide:true, submitLabel:'🗑️ احذف نهائياً',
@@ -78,21 +78,22 @@ function deleteStudent(sid, done){
     onSubmit: async (d,close,R)=>{
       if(!validateRequired(R))return;
       if(d.c.trim()!=='حذف') throw new Error('اكتب «حذف» بالظبط');
-      try { sys.makeBackup('before-student-delete-'+sid); } catch {}
-      repo.remove('users', sid);
-      for(const g of gs) repo.set('groups', g.id, {...g, studentIds:(g.studentIds||[]).filter(x=>String(x)!==String(sid)), leaderId:g.leaderId===sid?null:g.leaderId, updatedAt:Date.now()});
-      for(const e of repo.query('enrollments', x=>x.studentId===sid)) repo.remove('enrollments', e.id);
-      try { const im=await import('../core/images.js'); await im.removeImage('student', sid); } catch {}
-      try { auth.auditLog('student-delete', sid, {name:s.name,code:s.code}); } catch {}
-      EventBus.publish('users:changed',{deleted:sid});
+      try { sys.makeBackup('before-student-delete-'+id); } catch {}
+      repo.remove('users', id);
+      for(const g of gs) repo.set('groups', g.id, {...g, studentIds:(g.studentIds||[]).filter(x=>String(x)!==String(id)), leaderId:g.leaderId===id?null:g.leaderId, updatedAt:Date.now()});
+      for(const e of repo.query('enrollments', x=>x.studentId===id)) repo.remove('enrollments', e.id);
+      try { const im=await import('../core/images.js'); await im.removeImage('student', id); } catch {}
+      try { auth.auditLog('student-delete', id, {name:s.name,code:s.code}); } catch {}
+      EventBus.publish('users:changed',{deleted:id});
       EventBus.publish('groups:changed',{});
-      EventBus.publish('assignment:changed',{studentId:sid});
+      EventBus.publish('assignment:changed',{studentId:id});
       close(true); toast.success('اتحذف '+s.name+' 🗑️'); done?.();
     }});
 }
 const SECTIONS = [
   { group:'نظرة عامة', items:[
     { id:'home', icon:'🛡️', label:'لوحة المنصة', mod:'../ui/admin/admin-home.js', fn:'mountAdminHome' },
+    { id:'status', icon:'📡', label:'حالة المنصة', mod:'../ui/admin/status-hub.js', fn:'mountStatusHub', watch:['meta','users','groups'] },
     { id:'readiness', icon:'🚀', label:'جاهزية النشر', mod:'../ui/admin/readiness-hub.js', fn:'mountReadinessHub', watch:['users','groups','centers'] }
   ]},
   { group:'إحصائيات', items:[
@@ -125,26 +126,26 @@ const SECTIONS = [
   ]}
 ];
 const EVENT_MAP = {
-  'users:changed':['accounts','students','analytics','directory','readiness','home'],
+  'users:changed':['accounts','students','analytics','directory','readiness','status','home'],
   'user:created':['accounts','students','analytics','directory','home'],
-  'user:deleted':['accounts','students','analytics','directory','home'],
-  'groups:changed':['centers','collection','groups','analytics','directory','readiness','controls','home'],
-  'centers:changed':['centers','readiness','directory'],
-  'assignment:changed':['students','analytics','groups','directory','readiness','home'],
+  'user:deleted':['accounts','students','analytics','directory','status','home'],
+  'groups:changed':['centers','collection','groups','analytics','directory','readiness','controls','status','home'],
+  'centers:changed':['centers','readiness','directory','status'],
+  'assignment:changed':['students','analytics','groups','directory','readiness','status','home'],
   'cycle:changed':['collection','home','controls'],
   'ledger:refresh':['collection','analytics','home'],
-  'payment:recorded':['collection','teacher-report','analytics','home'],
-  'attendance:pending':['collection','reports','teacher-report'],
-  'attendance:checkin':['collection','analytics'],
+  'payment:recorded':['collection','teacher-report','analytics','status','home'],
+  'attendance:pending':['collection','reports','teacher-report','status'],
+  'attendance:checkin':['collection','analytics','status'],
   'schedule:changed':['collection'],
   'requests:changed':['students','directory','home'],
-  'disputes:changed':['reports'],
-  'points:added':['analytics','motivation','controls','home'],
+  'disputes:changed':['reports','status'],
+  'points:added':['analytics','motivation','controls','status','home'],
   'store:changed':['motivation'],
   'grades:approved':['reports','teacher-report','analytics'],
   'images:changed':['accounts','students','settings'],
   'notify:policy':['policy','ecosystem','readiness','home'],
-  'settings:changed':['home','settings','controls','online'],
+  'settings:changed':['home','settings','controls','online','status'],
   'seed:added':['*'], 'sync:remote':['*']
 };
 let ctx=null, active='home', entered=null, mounting=false, timer=0, badgeTimer=0;

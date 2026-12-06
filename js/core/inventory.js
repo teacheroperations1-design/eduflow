@@ -1,11 +1,11 @@
-// Project inventory — SINGLE SOURCE OF TRUTH. Matches the actual tree exactly: 198 files.
+// Project inventory — SINGLE SOURCE OF TRUTH for file scanners.
 export const DELETED = [
   'js/core/migrate-legacy.js','js/domain/centers-compat.js',
   'pages/diagnose.html','js/boot/diagnose.js','pages/integrity.html','js/boot/integrity.js',
   'pages/export-legacy.html','js/boot/export-legacy.js','pages/import.html','js/boot/import.js','js/core/legacy-import.js',
   'pages/setup.html','js/boot/setup.js',
   'js/ui/notify/notify-panel.js','js/ui/portal/grades-page.js','js/ui/portal/portal-shell.js',
-  'js/ui/users/users-hub.js'
+  'js/ui/users/users-hub.js','js/ui/family/content-cards.js'
 ];
 export const ROOT_FILES = ['index.html','student-qr.html','icon.svg','manifest.json','manifest.webmanifest','sw.js','assets/icon.svg'];
 export const CSS_CORE = ['css/tokens.css','css/base.css','css/components.css','css/ui-fixes.css','css/mobile.css'];
@@ -16,21 +16,21 @@ export const BOOT = ['admin','assistant','checkin','common-page','door-poster','
 export const CORE = ['assets','auth','backup','bus','config','firebase-config','images','init','inventory','paths','perf','push','qr','repo','roles','scheduler','seed','sso','sync','theme','wipe-all'].map(n=>'js/core/'+n+'.js');
 export const DOMAIN = ['admin-controls','assignments','attendance','auto-digest','barcode-requests','centers','challenges','content','cycles','disputes','exam-engine','geo','groups','leaders','money','notify-policy','notify','ops','payments','permissions','points','printing','profile','requests','schedule-overrides','schedule','settlements','store-shop','student-health','system-health','teacher-report','users','whatsapp'].map(n=>'js/domain/'+n+'.js');
 export const UI = {
-  admin: ['accounts-hub','admin-home','audit-hub','cleanup-hub','controls-hub','ecosystem-hub','motivation-hub','online-hub','readiness-hub','reports-hub','settings-hub','students-analytics','viewas-hub'],
+  admin: ['accounts-hub','admin-home','audit-hub','cleanup-hub','controls-hub','ecosystem-hub','motivation-hub','online-hub','readiness-hub','reports-hub','settings-hub','status-hub','students-analytics','viewas-hub'],
   assistant: ['barcode-requests-hub','board-publisher','centers-hub','leaders-hub','praise-hub','scanner','session-actions'],
   attendance: ['attendance-hub','objections-hub'],
   challenges: ['battles-hub','challenges'],
   components: ['activity','confetti','filters','modal','motion','people','sync-badge','toast','tooltip'],
   content: ['content-hub','media-hub'],
   exam: ['exam-taker'],
-  family: ['content-cards','cycles-cards','platform-links','self-attendance'],
+  family: ['cycles-cards','platform-links','self-attendance'],
   groups: ['groups-hub'],
   ledger: ['ledger-modals','ledger-page','squares-strip'],
   money: ['accounting-hub','finance-calendar','money-page','settlement-hub'],
   notify: ['composer-hub','policy-hub'],
   ops: ['ops-hub','teacher-report-hub'],
   points: ['points-hub'],
-  portal: ['leader-panel','learn-pages','parent-home','portal-content','settings-page','student-home','student-shell','teacher-home'],
+  portal: ['leader-panel','learn-pages','parent-home','portal-content','rewards-card','settings-page','student-home','student-shell','teacher-home'],
   print: ['print-engine'],
   schedule: ['board-modals','board'],
   store: ['store-hub'],

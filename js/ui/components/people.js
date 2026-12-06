@@ -1,45 +1,42 @@
-// People UI + the platform-wide button/icon/modal polish injected once for every page.
+// People UI — avatars that appear immediately and stay in sync, photo manager,
+// message choosers, custom notify, parent lookups. Every legacy export preserved.
 import { repo } from '../../core/repo.js';
 import { auth } from '../../core/auth.js';
 import { EventBus } from '../../core/bus.js';
 import { openModal, textField, selectField, textareaField, modalNote, validateRequired, esc } from './modal.js';
 import { toast } from './toast.js';
 import { confetti } from './confetti.js';
-import { personImage, initialAvatar, saveImage, removeImage } from '../../core/images.js';
+import { personImage, initialAvatar, saveImage, removeImage, loadImage, applyToDom, paintImages } from '../../core/images.js';
 import { groupsInScope, studentsInScope, childrenOf } from '../../domain/assignments.js';
 import * as notify from '../../domain/notify.js';
 import * as wa from '../../domain/whatsapp.js';
 
 const POLISH = `
-/* ===== unified button system — every page ===== */
-.btn, .efx-btn, button[class*="-b"], button[class*="-btn"]{position:relative;overflow:hidden}
+.btn,.efx-btn{position:relative;overflow:hidden}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:800;letter-spacing:.1px;
-  border-radius:11px;transition:transform .16s cubic-bezier(.2,.8,.3,1),box-shadow .16s,filter .16s,border-color .16s}
+  border-radius:11px;transition:transform .16s cubic-bezier(.2,.85,.3,1),box-shadow .16s,filter .16s,border-color .16s}
 .btn::after{content:"";position:absolute;inset:0;background:linear-gradient(120deg,transparent 30%,rgba(255,255,255,.22),transparent 70%);
-  transform:translateX(-120%);transition:transform .55s cubic-bezier(.2,.8,.3,1);pointer-events:none}
+  transform:translateX(-120%);transition:transform .55s cubic-bezier(.2,.85,.3,1);pointer-events:none}
 .btn:hover::after{transform:translateX(120%)}
 .btn:hover{transform:translateY(-2px)}
 .btn:active{transform:translateY(0) scale(.97)}
 .btn-primary{background:linear-gradient(135deg,#8b8bf7,#6d6df2)!important;box-shadow:0 6px 18px rgba(109,109,242,.32)}
 .btn-primary:hover{box-shadow:0 12px 28px rgba(109,109,242,.44)}
 .btn-success,.btn-ok{background:linear-gradient(135deg,#34d17f,#16a34a)!important;box-shadow:0 6px 18px rgba(34,197,94,.3)}
-.btn-success:hover{box-shadow:0 12px 28px rgba(34,197,94,.42)}
 .btn-danger,.btn-bd{background:linear-gradient(135deg,#f87171,#dc2626)!important;box-shadow:0 6px 18px rgba(239,68,68,.3)}
-.btn-danger:hover{box-shadow:0 12px 28px rgba(239,68,68,.42)}
 .btn-info{background:linear-gradient(135deg,#60a5fa,#2563eb)!important;box-shadow:0 6px 18px rgba(59,130,246,.3)}
 .btn-warning,.btn-wn{background:linear-gradient(135deg,#fbbf24,#d97706)!important;box-shadow:0 6px 18px rgba(245,158,11,.3)}
 .btn-ghost{background:rgba(148,163,184,.07)!important;border:1px solid rgba(148,163,184,.24)!important;color:var(--text-2,#cbd5e1)!important;box-shadow:none}
-.btn-ghost:hover{background:rgba(123,123,243,.13)!important;border-color:rgba(165,165,255,.55)!important;color:#c7c7ff!important;box-shadow:0 6px 16px rgba(123,123,243,.18)}
+.btn-ghost:hover{background:rgba(123,123,243,.13)!important;border-color:rgba(165,165,255,.55)!important;color:#c7c7ff!important}
 .btn-sm{padding:7px 12px;font-size:11.5px;border-radius:9px}
 .btn-icon{width:36px;height:36px;padding:0!important;border-radius:11px;font-size:15px}
 .btn:disabled{opacity:.45;pointer-events:none;filter:grayscale(.4)}
-/* ===== modal polish ===== */
 .efx-backdrop{backdrop-filter:blur(8px) saturate(1.1)}
 .efx-modal{border-radius:22px!important;border:1px solid rgba(123,123,243,.24)!important;
   box-shadow:0 32px 90px rgba(2,6,23,.62),0 0 0 1px rgba(255,255,255,.04) inset!important;overflow:hidden}
 .efx-head{background:linear-gradient(135deg,rgba(123,123,243,.16),rgba(34,211,238,.06))!important;
   border-bottom:1px solid rgba(123,123,243,.2)!important;padding:16px 20px!important}
-.efx-head b,.efx-head h3{font-size:16px!important;font-weight:900!important;letter-spacing:.1px}
+.efx-head b,.efx-head h3{font-size:16px!important;font-weight:900!important}
 .efx-x{width:32px;height:32px;border-radius:10px!important;background:rgba(148,163,184,.1)!important;
   border:1px solid rgba(148,163,184,.2)!important;transition:.16s!important;font-size:14px!important}
 .efx-x:hover{background:rgba(239,68,68,.18)!important;border-color:rgba(239,68,68,.45)!important;color:#fca5a5!important;transform:rotate(90deg)}
@@ -49,7 +46,7 @@ const POLISH = `
 .efx-body::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#7b7bf3,#a5a5ff);border-radius:99px;border:2px solid transparent;background-clip:padding-box}
 .efx-body::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,#a5a5ff,#22d3ee);background-clip:padding-box}
 .efx-foot{background:rgba(15,23,42,.5)!important;border-top:1px solid rgba(123,123,243,.16)!important;padding:14px 20px!important;gap:9px}
-.efx-field label{font-size:11.5px!important;font-weight:800!important;color:#a8b3c9!important;margin-bottom:5px!important;letter-spacing:.1px}
+.efx-field label{font-size:11.5px!important;font-weight:800!important;color:#a8b3c9!important;margin-bottom:5px!important}
 .efx-field input,.efx-field select,.efx-field textarea,.input{border-radius:11px!important;border:1px solid rgba(148,163,184,.2)!important;
   background:rgba(10,15,32,.6)!important;transition:border-color .16s,box-shadow .16s!important;font-weight:600}
 .efx-field input:focus,.efx-field select:focus,.efx-field textarea:focus,.input:focus{outline:none!important;
@@ -57,7 +54,6 @@ const POLISH = `
 .efx-note{border-radius:12px!important;border-inline-start:3px solid rgba(123,123,243,.6)!important;font-size:11.5px!important;line-height:1.85!important}
 .rg-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media (max-width:640px){.rg-two{grid-template-columns:1fr}.efx-modal{border-radius:18px!important}.efx-body{padding:14px!important}.efx-head,.efx-foot{padding:13px 15px!important}}
-/* ===== people ===== */
 .pp-av{border-radius:50%;object-fit:cover;flex:none;background:rgba(123,123,243,.16);display:block;box-shadow:0 2px 8px rgba(2,6,23,.25)}
 .pp-row{display:flex;align-items:center;gap:10px;min-width:0}
 .pp-row .nm{flex:1;min-width:0}
@@ -77,12 +73,16 @@ const POLISH = `
 .pp-pickrow:hover{border-color:rgba(123,123,243,.5);background:rgba(123,123,243,.07)}
 .pp-pickrow input{width:17px;height:17px;accent-color:#7b7bf3;flex:none}
 `;
-function css(){ if(document.getElementById('ppPolish')) return; const s = document.createElement('style'); s.id = 'ppPolish'; s.textContent = POLISH; document.head.appendChild(s); }
+function css(){ if(document.getElementById('ppPolish')) return; const s=document.createElement('style'); s.id='ppPolish'; s.textContent=POLISH; document.head.appendChild(s); }
 css();
+
 export const digits = s => String(s ?? '').replace(/\D/g, '');
 const last10 = s => digits(s).slice(-10);
 export const waLink = p => { const d = digits(p); return d ? 'https://wa.me/' + (d.startsWith('0') ? '2'+d : d) : ''; };
 export function initialsOf(n){ return String(n||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]||'').join('') || '?'; }
+const kindOf = u => u?.role === 'teacher' ? 'teacher' : u?.role === 'student' ? 'student' : 'staff';
+
+/* ── parent / child lookups ── */
 export function parentUserOf(student){
   const s = typeof student === 'string' ? repo.get('users', student) : student;
   if(!s) return null;
@@ -101,27 +101,57 @@ export function siblingsOf(student){
   if(ph.length < 10) return [];
   return repo.query('users', u => u.role === 'student' && u.id !== s.id && last10(u.parentPhone) === ph);
 }
+
+/* ── avatars: real src if cached, else initials + pending flag ── */
 export function avatarHTML(u, { size = 36, cls = '' } = {}){
-  css(); const x = u || {};
-  return `<img class="pp-av ${cls}" width="${size}" height="${size}" style="width:${size}px;height:${size}px" src="${initialAvatar(x.name, size)}" alt="${esc(x.name||'')}" data-person-img="${esc(String(x.id||''))}" data-img-name="${esc(x.name||'')}" loading="lazy">`;
+  css();
+  const x = u || {};
+  const kind = kindOf(x);
+  const cached = x.id ? peek(kind, x.id) : null;
+  const src = cached || initialAvatar(x.name, size);
+  const flags = cached ? 'data-img-done="1"' : 'data-img-pending="1"';
+  return `<img class="pp-av ${cls}" width="${size}" height="${size}" style="width:${size}px;height:${size}px"
+    src="${src}" alt="${esc(x.name||'')}" data-person-img="${esc(String(x.id||''))}"
+    data-img-kind="${kind}" data-img-id="${esc(String(x.id||''))}"
+    data-img-name="${esc(x.name||'')}" ${flags} loading="eager" decoding="async">`;
 }
+/** Synchronous peek at the in-memory mirror so the first paint is already correct. */
+const peekCache = new Map();
+function peek(kind, id){
+  const k = kind + '_' + id;
+  if(peekCache.has(k)) return peekCache.get(k);
+  return null;
+}
+/** Warm the peek cache for a set of users, then paint. */
 export async function paintAvatars(root, users){
-  const list = users || [...root.querySelectorAll('[data-person-img]')].map(i => repo.get('users', i.dataset.personImg)).filter(Boolean);
-  const uniq = [...new Map(list.map(u => [u.id, u])).values()];
+  const scope = root || document;
+  const list = users || [...scope.querySelectorAll('[data-person-img]')].map(n => repo.get('users', n.dataset.personImg)).filter(Boolean);
+  const uniq = [...new Map(list.filter(Boolean).map(u => [u.id, u])).values()];
   await Promise.all(uniq.map(async u => {
+    const kind = kindOf(u);
     const src = await personImage(u);
-    root.querySelectorAll('[data-person-img="'+CSS.escape(String(u.id))+'"]').forEach(i => { i.src = src; });
+    if(src && !/^data:image\/svg\+xml/.test(src)) peekCache.set(kind + '_' + u.id, src);
+    const esc2 = window.CSS?.escape ? CSS.escape(String(u.id)) : String(u.id).replace(/["\\]/g,'\\$&');
+    scope.querySelectorAll(`[data-person-img="${esc2}"]`).forEach(n => {
+      n.src = src;
+      if(/^data:image\/svg\+xml/.test(src)){ n.dataset.imgPending = '1'; n.removeAttribute('data-img-done'); }
+      else { n.dataset.imgDone = '1'; n.removeAttribute('data-img-pending'); }
+    });
   }));
+  // let the global engine sweep anything still pending (remote / late sync)
+  paintImages(scope).catch(()=>{});
 }
 export function personRowHTML(u, { size = 36, sub = '' } = {}){
   const x = u || {};
   return `<div class="pp-row">${avatarHTML(x,{size})}<div class="nm"><b>${esc(x.name||'—')}</b><small>${esc(sub||x.code||x.phone||'')}</small></div></div>`;
 }
+
+/* ── photo manager: saves and propagates instantly ── */
 export function openPhotoManager(user, { onDone, rewardKey = null } = {}){
   css();
   const u = repo.get('users', user?.id) || user;
   if(!u){ toast.error('الحساب مش موجود'); return; }
-  const kind = u.role === 'teacher' ? 'teacher' : u.role === 'student' ? 'student' : 'staff';
+  const kind = kindOf(u);
   const render = R => {
     const box = R.querySelector('.efx-body') || R;
     box.innerHTML = `<div class="pp-photo">
@@ -130,7 +160,7 @@ export function openPhotoManager(user, { onDone, rewardKey = null } = {}){
         <button class="btn btn-primary btn-sm" data-pick>📷 ارفع من الجهاز</button>
         <button class="btn btn-ghost btn-sm" data-link>🔗 رابط</button>
         <button class="btn btn-danger btn-sm" data-rm>🗑️ شيل</button></div></div>
-      <div class="pp-note" style="margin-top:12px">📦 الرفع بيضغط الصورة لـ<b>320×320</b> (~25KB) ويخزنها محلياً ويزامنها فتظهر على كل الأجهزة.${rewardKey ? ' أول رفع بيدي نقاط هدية 🎁' : ''}</div>
+      <div class="pp-note" style="margin-top:12px">📦 الرفع بيضغط الصورة لـ<b>320×320</b> (~25KB) ويخزنها على الجهاز ويزامنها — <b>بتظهر فوراً في كل مكان</b> من غير ريفريش.${rewardKey?' أول رفع بيدي نقاط هدية 🎁':''}</div>
       <div class="pp-note" id="ppMsg" style="margin-top:9px;display:none"></div>`;
     personImage(u).then(s => { const i = box.querySelector('#ppPrev'); if(i) i.src = s; }).catch(()=>{});
     const msg = (t, tone='wn') => { const n = box.querySelector('#ppMsg'); n.style.display=''; n.className='pp-note '+tone; n.textContent=t; };
@@ -141,63 +171,108 @@ export function openPhotoManager(user, { onDone, rewardKey = null } = {}){
       try {
         msg('بيضغط ويرفع…','');
         const sv = await saveImage(kind, u.id, f, { max:320, quality:0.82 });
-        repo.set('users', u.id, { ...repo.get('users',u.id), photoUrl:'', photoLocal:true, updatedAt:Date.now() });
+        const cur = repo.get('users', u.id) || u;
+        repo.set('users', u.id, { ...cur, photoUrl:'', photoLocal:true, updatedAt:Date.now() });
+        peekCache.set(kind + '_' + u.id, sv.dataUrl);
         box.querySelector('#ppPrev').src = sv.dataUrl;
+        applyToDom(kind, u.id, sv.dataUrl);       // every avatar on screen updates now
         let bonus = '';
-        if(rewardKey){ try { const m = await import('../../domain/admin-controls.js'); const g = m.grantReward(u.id, rewardKey); if(g?.granted) bonus = ' · +'+g.points+' نقطة 🎁'; } catch {} }
+        if(rewardKey){
+          try { const m = await import('../../domain/admin-controls.js'); const g = m.grantReward(u.id, rewardKey); if(g?.granted) bonus = ' · +'+g.points+' نقطة 🎁'; } catch {}
+        }
         msg('اتحفظت ✅ '+Math.round(sv.bytes/1024)+'KB'+bonus,'ok');
-        toast.success('الصورة اتحفظت ✅'+bonus);
-        if(bonus) confetti(90);
-        EventBus.publish('users:changed',{id:u.id}); onDone?.();
+        toast.success('الصورة اتحفظت وظهرت في كل مكان ✅'+bonus);
+        if(bonus) confetti(90); else confetti(50);
+        EventBus.publish('users:changed',{ id:u.id });
+        onDone?.();
       } catch(e){ msg(e.message); }
     };
-    box.querySelector('[data-link]').onclick = () => openModal({ title:'🔗 رابط صورة', bodyHtml: textField('الرابط','url','url',u.photoUrl||'',true)+modalNote('لو Drive لازم المشاركة «Anyone with the link». الأفضل ترفع من الجهاز.'), submitLabel:'حفظ',
-      onSubmit:(d,close,RR)=>{ if(!validateRequired(RR))return; if(!/^https?:\/\//i.test(d.url)) throw new Error('لازم https://');
-        repo.set('users',u.id,{...repo.get('users',u.id),photoUrl:d.url.trim(),photoLocal:false,updatedAt:Date.now()});
-        removeImage(kind,u.id).catch(()=>{}); close(true); toast.success('اتحفظ ✅'); render(R); onDone?.(); }});
+    box.querySelector('[data-link]').onclick = () => openModal({
+      title:'🔗 رابط صورة',
+      bodyHtml: textField('الرابط','url','url',u.photoUrl||'',true) + modalNote('لو Drive لازم المشاركة «Anyone with the link». الرفع من الجهاز أضمن بكتير.'),
+      submitLabel:'حفظ',
+      onSubmit:(d,close,RR)=>{
+        if(!validateRequired(RR)) return;
+        if(!/^https?:\/\//i.test(d.url)) throw new Error('لازم https://');
+        const cur = repo.get('users', u.id) || u;
+        repo.set('users', u.id, { ...cur, photoUrl:d.url.trim(), photoLocal:false, updatedAt:Date.now() });
+        removeImage(kind, u.id).catch(()=>{});
+        peekCache.delete(kind + '_' + u.id);
+        close(true); toast.success('اتحفظ ✅'); render(R);
+        EventBus.publish('users:changed',{ id:u.id });
+        onDone?.();
+      }});
     box.querySelector('[data-rm]').onclick = async () => {
-      await removeImage(kind,u.id);
-      repo.set('users',u.id,{...repo.get('users',u.id),photoUrl:'',photoLocal:false,updatedAt:Date.now()});
-      box.querySelector('#ppPrev').src = initialAvatar(u.name,80);
-      msg('اتشالت — بيرجع الأحرف الأولى',''); toast.info('اتشالت'); onDone?.();
+      await removeImage(kind, u.id);
+      const cur = repo.get('users', u.id) || u;
+      repo.set('users', u.id, { ...cur, photoUrl:'', photoLocal:false, updatedAt:Date.now() });
+      peekCache.delete(kind + '_' + u.id);
+      box.querySelector('#ppPrev').src = initialAvatar(u.name, 80);
+      msg('اتشالت — بيرجع الأحرف الأولى','');
+      toast.info('اتشالت');
+      EventBus.publish('users:changed',{ id:u.id });
+      onDone?.();
     };
   };
   openModal({ title:'🖼️ صورة '+u.name, wide:true, submitLabel:false, bodyHtml:'<div></div>', onOpen:render });
 }
+
+/* ── messaging ── */
 export function openMessageChooser(user, { groupId=null, title='', text='', target='student' } = {}){
   css();
   const me = auth.getCurrentUser();
   const g = groupId ? repo.get('groups', groupId) : null;
   const students = g ? (g.studentIds||[]).map(i=>repo.get('users',i)).filter(Boolean) : (user?[user]:[]);
-  openModal({ title:'💬 رسالة'+(g?' — '+g.name:user?' — '+user.name:''), wide:true, submitLabel:'📨 ابعت',
+  openModal({
+    title:'💬 رسالة'+(g?' — '+g.name:user?' — '+user.name:''), wide:true, submitLabel:'📨 ابعت',
     bodyHtml:(g?selectField('لمين؟','target',[{value:'group',label:'كل طلاب المجموعة ('+students.length+')'},{value:'parents',label:'أولياء الأمور'}],target):'')+
       textField('العنوان','title','text',title||'رسالة من '+(me?.name||'الإدارة'))+
       textareaField('نص الرسالة','text','أهلاً {name} 👋…',4,true)+
       modalNote('{name} بتتبدل باسم كل طالب. الواتساب الجماعي بيدخل الطابور.'),
-    onSubmit:(d,close,R)=>{ if(!validateRequired(R))return;
+    onSubmit:(d,close,R)=>{
+      if(!validateRequired(R)) return;
       const to = g ? (R.querySelector('#f_target')?.value||'group') : 'student';
       if(g && to!=='student'){ const n = wa.waPushTargets(g.id, to==='parents'?'parents':'students', d.text); close(true); toast.success('اتحطّ '+n+' في الطابور 📦'); return; }
-      let n=0; for(const s of students){ notify.push({targetUserId:s.id,title:d.title,message:d.text.replace(/\{name\}/g,String(s.name||'').split(' ')[0]),type:'info',priority:'high',meta:{event:'message:custom',groupId:g?.id||null,section:'home'}}); n++; }
-      close(true); toast.success('اتبعتت لـ'+n+' ✅'); }});
+      let n=0;
+      for(const s of students){
+        notify.push({ targetUserId:s.id, title:d.title, message:d.text.replace(/\{name\}/g,String(s.name||'').split(' ')[0]),
+          type:'info', priority:'high', meta:{ event:'message:custom', groupId:g?.id||null, section:'home' } });
+        n++;
+      }
+      close(true); toast.success('اتبعتت لـ'+n+' ✅');
+    }});
 }
 export function openCustomNotify({ onDone } = {}){
   css();
   const me = auth.getCurrentUser();
   const groups = groupsInScope(me), students = studentsInScope(me);
-  openModal({ title:'📣 إشعار مخصص', wide:true, submitLabel:'📨 ابعت الإشعار',
-    bodyHtml: selectField('لمين؟','scope',[{value:'student',label:'طالب واحد'},{value:'group',label:'مجموعة كاملة'},{value:'students',label:'كل الطلاب في نطاقك ('+students.length+')'},{value:'parents',label:'أولياء الأمور'},...(me?.role==='admin'?[{value:'teachers',label:'كل الأساتذة'},{value:'assistants',label:'كل الأسستات'},{value:'all',label:'الجميع'}]:[])],'student')+
-      '<div id="cnPick"></div>'+textField('العنوان','title','text','',true)+
-      textareaField('نص الإشعار','message','{name} بتتبدل بالاسم…',4,true)+
-      selectField('النوع','type',[{value:'info',label:'ℹ️ معلومة'},{value:'success',label:'✅ خبر حلو'},{value:'warning',label:'⚠️ تنبيه'},{value:'danger',label:'⛔ عاجل'}],'info')+
+  openModal({
+    title:'📣 إشعار مخصص', wide:true, submitLabel:'📨 ابعت الإشعار',
+    bodyHtml: selectField('لمين؟','scope',[
+      {value:'student',label:'طالب واحد'},{value:'group',label:'مجموعة كاملة'},
+      {value:'students',label:'كل الطلاب في نطاقك ('+students.length+')'},{value:'parents',label:'أولياء الأمور'},
+      ...(me?.role==='admin'?[{value:'teachers',label:'كل الأساتذة'},{value:'assistants',label:'كل الأسستات'},{value:'all',label:'الجميع'}]:[])
+    ],'student') + '<div id="cnPick"></div>' +
+      textField('العنوان','title','text','',true) +
+      textareaField('نص الإشعار','message','{name} بتتبدل بالاسم…',4,true) +
+      selectField('النوع','type',[{value:'info',label:'ℹ️ معلومة'},{value:'success',label:'✅ خبر حلو'},{value:'warning',label:'⚠️ تنبيه'},{value:'danger',label:'⛔ عاجل'}],'info') +
       selectField('الأولوية','priority',[{value:'normal',label:'عادية'},{value:'high',label:'عالية — تظهر فوراً'}],'normal'),
-    onOpen:R=>{ const sc=R.querySelector('#f_scope'),pk=R.querySelector('#cnPick');
-      const paint=()=>{ const v=sc.value;
-        if(v==='student'){ pk.innerHTML=`<div class="efx-field"><label>الطالب</label><input class="input" id="cnQ" placeholder="🔎 اسم أو كود…"><div class="pp-pick" id="cnList">${students.slice(0,200).map(s=>`<label class="pp-pickrow"><input type="radio" name="cnS" value="${esc(s.id)}"><span>${esc(s.name)}</span><small class="num" style="color:#94a3b8">${esc(s.code||'')}</small></label>`).join('')}</div></div>`;
+    onOpen:R=>{
+      const sc=R.querySelector('#f_scope'), pk=R.querySelector('#cnPick');
+      const paint=()=>{
+        const v=sc.value;
+        if(v==='student'){
+          pk.innerHTML=`<div class="efx-field"><label>الطالب</label><input class="input" id="cnQ" placeholder="🔎 اسم أو كود…"><div class="pp-pick" id="cnList">${students.slice(0,200).map(s=>`<label class="pp-pickrow"><input type="radio" name="cnS" value="${esc(s.id)}">${avatarHTML(s,{size:26})}<span style="flex:1">${esc(s.name)}</span><small class="num" style="color:#94a3b8">${esc(s.code||'')}</small></label>`).join('')}</div></div>`;
           pk.querySelector('#cnQ').addEventListener('input',e=>{const k=e.target.value.toLowerCase();pk.querySelectorAll('.pp-pickrow').forEach(r=>r.style.display=r.textContent.toLowerCase().includes(k)?'':'none');});
-        } else if(v==='group'){ pk.innerHTML=`<div class="efx-field"><label>المجموعة</label><select class="input" id="cnG">${groups.map(g=>`<option value="${esc(g.id)}">${esc(g.name)} · ${(g.studentIds||[]).length} طالب</option>`).join('')}</select></div>`; }
-        else pk.innerHTML=''; };
-      sc.onchange=paint; paint(); },
-    onSubmit:(d,close,R)=>{ if(!validateRequired(R))return;
+          paintAvatars(pk, students.slice(0,200)).catch(()=>{});
+        } else if(v==='group'){
+          pk.innerHTML=`<div class="efx-field"><label>المجموعة</label><select class="input" id="cnG">${groups.map(g=>`<option value="${esc(g.id)}">${esc(g.name)} · ${(g.studentIds||[]).length} طالب</option>`).join('')}</select></div>`;
+        } else pk.innerHTML='';
+      };
+      sc.onchange=paint; paint();
+    },
+    onSubmit:(d,close,R)=>{
+      if(!validateRequired(R)) return;
       const v=d.scope; let t=[];
       if(v==='student'){ const id=R.querySelector('input[name="cnS"]:checked')?.value; if(!id) throw new Error('اختار طالب'); t=[repo.get('users',id)].filter(Boolean); }
       else if(v==='group'){ const g=repo.get('groups',R.querySelector('#cnG')?.value); if(!g) throw new Error('اختار مجموعة'); t=(g.studentIds||[]).map(i=>repo.get('users',i)).filter(Boolean); }
@@ -207,8 +282,14 @@ export function openCustomNotify({ onDone } = {}){
       else if(v==='assistants') t=repo.query('users',u=>u.role==='assistant');
       else t=repo.query('users',u=>u.active!==false);
       if(!t.length) throw new Error('مفيش مستلمين');
-      let n=0; for(const x of t){ notify.push({targetUserId:x.id,title:d.title,message:d.message.replace(/\{name\}/g,String(x.name||'').split(' ')[0]),type:d.type,priority:d.priority,meta:{event:'message:custom',section:'home'}}); n++; }
-      close(true); confetti(70); toast.success('اتبعت لـ'+n+' ✅'); onDone?.(); }});
+      let n=0;
+      for(const x of t){
+        notify.push({ targetUserId:x.id, title:d.title, message:d.message.replace(/\{name\}/g,String(x.name||'').split(' ')[0]),
+          type:d.type, priority:d.priority, meta:{ event:'message:custom', section:'home' } });
+        n++;
+      }
+      close(true); confetti(70); toast.success('اتبعت لـ'+n+' ✅'); onDone?.();
+    }});
 }
 export function openWhatsApp(u, text=''){
   const l = waLink(u?.phone || u?.parentPhone);
@@ -223,5 +304,17 @@ export function scopedStudents(u = auth.getCurrentUser()){
 }
 export function notifyScheduleChange(g, text){
   if(!g) return;
-  for(const sid of (g.studentIds||[])) notify.push({targetUserId:sid,title:'🗓️ موعد الحصة اتحدّث',message:g.name+' — '+text,type:'warning',priority:'high',meta:{event:'schedule:changed',refId:g.id,groupId:g.id,section:'home'}});
+  for(const sid of (g.studentIds||[])){
+    notify.push({ targetUserId:sid, title:'🗓️ موعد الحصة اتحدّث', message:g.name+' — '+text,
+      type:'warning', priority:'high', meta:{ event:'schedule:changed', refId:g.id, groupId:g.id, section:'home' } });
+  }
 }
+
+/* keep the peek cache warm so re-renders show the real photo on the first frame */
+EventBus.subscribe('images:changed', p => {
+  if(!p?.kind || !p.id) { peekCache.clear(); return; }
+  const k = p.kind + '_' + p.id;
+  if(p.removed) peekCache.delete(k);
+  else loadImage(p.kind, p.id).then(src => { if(src) peekCache.set(k, src); }).catch(()=>{});
+});
+EventBus.subscribe('sync:remote', () => { peekCache.clear(); });

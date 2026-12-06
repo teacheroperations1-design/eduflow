@@ -1,5 +1,5 @@
-// Shared boot. Account management (edit/photo/password/new) is an ADMIN capability,
-// so those hooks are NOT in the read-only blocklist — only operational writes are.
+// Shared boot. Rail toggle, verify button, bell, notifications, search, sync, safeMount.
+// Starts the automatic reward watcher so profile/photo bonuses grant themselves anywhere.
 import { initCore, initDatabase } from '../core/init.js';
 import { repo } from '../core/repo.js';
 import { auth } from '../core/auth.js';
@@ -23,7 +23,6 @@ const STAFF = ['admin', 'assistant', 'teacher'];
 const MOBILE_CSS = new URL('../../css/mobile.css', import.meta.url).href;
 const NAV_SEL = '.ad-nav, .as-nav, .sd-nav, .ps-nav, .tc-nav';
 const DOT_SEL = '.ad-dot, .as-dot, .sd-dot, .ps-dot, .tc-dot';
-/* operational writes only — account/settings/photo hooks are deliberately excluded */
 const WRITE_HOOKS = [
   'data-pay','data-late-pay','data-close','data-paydebt','data-release','data-release-all','data-session','data-session-only',
   'data-ap','data-tok','data-can','data-cancel','data-cancel-one','data-mad','data-early','data-undo',
@@ -53,7 +52,7 @@ html[dir="ltr"] .ef-rail-btn{border-radius:16px 0 0 16px;border-inline-start:1px
 .ef-rail-btn .ri{display:block;line-height:1;transition:transform .3s cubic-bezier(.4,0,.2,1)}
 body.ef-rail .ef-rail-btn .ri{transform:rotate(180deg)}
 @media (max-width:1024px){.ef-rail-btn{display:none!important}}
-.ef-verify{display:inline-flex;align-items:center;gap:7px;padding:7px 14px;border-radius:99px;border:none;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;font-family:inherit;font-size:11.5px;font-weight:800;cursor:pointer;white-space:nowrap;flex:none;box-shadow:0 6px 18px rgba(34,197,94,.34);transition:transform .18s,box-shadow .18s,filter .18s;animation:vfIn .32s cubic-bezier(.2,.9,.3,1.2) both}
+.ef-verify{display:inline-flex;align-items:center;gap:7px;padding:7px 14px;border-radius:99px;border:none;background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;font-family:inherit;font-size:11.5px;font-weight:800;cursor:pointer;white-space:nowrap;flex:none;box-shadow:0 6px 18px rgba(34,197,94,.34);transition:transform .18s,box-shadow .18s;animation:vfIn .32s cubic-bezier(.2,.9,.3,1.2) both}
 .ef-verify:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(34,197,94,.46)}
 .ef-verify[hidden]{display:none}
 .ef-verify .vi{font-size:13px;line-height:1}
@@ -118,7 +117,7 @@ function ensureCss(){
 const initials = n => String(n || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('');
 const norm = s => String(s ?? '').toLowerCase().replace(/[\s\-.]/g, '');
 function ago(t){ const s = Math.max(1, Math.floor((Date.now() - (t || 0)) / 1000)); if(s < 60) return 'الآن'; if(s < 3600) return 'من ' + Math.floor(s / 60) + ' د'; if(s < 86400) return 'من ' + Math.floor(s / 3600) + ' س'; return new Date(t).toLocaleDateString('ar-EG'); }
-const TYPE_ICO = { info: 'ℹ️', success: '✅', warning: '⚠️', danger: '⛔', payment: '💰', attendance: '📸', points: '✨', exam: '📝', store: '🎁' };
+const TYPE_ICO = { info:'ℹ️', success:'✅', warning:'⚠️', danger:'⛔', payment:'💰', attendance:'📸', points:'✨', exam:'📝', store:'🎁' };
 async function copyText(t){ try { await navigator.clipboard.writeText(t); } catch { const ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch {} ta.remove(); } toast.success('اتنسخ 📋'); }
 function beep(){ try { const C = window.AudioContext || window.webkitAudioContext; if(!C) return; beep.ctx = beep.ctx || new C(); const c = beep.ctx; if(c.state === 'suspended') c.resume().catch(() => {}); const o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(880, c.currentTime); o.frequency.setValueAtTime(1174.66, c.currentTime + .09); g.gain.setValueAtTime(.0001, c.currentTime); g.gain.exponentialRampToValueAtTime(.07, c.currentTime + .02); g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + .35); o.connect(g).connect(c.destination); o.start(); o.stop(c.currentTime + .4); } catch {} }
 
@@ -168,7 +167,7 @@ function initVerify(){
     title.insertAdjacentElement('afterend', btn);
   }
   const readCount = () => {
-    const nav = activeNav(); if(!nav) return { nav: null, n: 0 };
+    const nav = activeNav(); if(!nav) return { nav:null, n:0 };
     let n = 0;
     nav.querySelectorAll(DOT_SEL).forEach(d => {
       const v = parseInt(String(d.textContent || '').replace(/[^\d]/g, ''), 10);
@@ -195,7 +194,7 @@ function initVerify(){
   };
   paint();
   const nav = document.getElementById('sideNav');
-  if(nav){ try { new MutationObserver(paint).observe(nav, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class','style'] }); } catch {} }
+  if(nav){ try { new MutationObserver(paint).observe(nav, { subtree:true, childList:true, characterData:true, attributes:true, attributeFilter:['class','style'] }); } catch {} }
   document.addEventListener('ef:section-change', () => setTimeout(paint, 120));
 }
 export function applyReadOnly(el, user){
@@ -224,7 +223,8 @@ export async function bootPage({ roles = [] } = {}){
   if(!user) return null;
   ensureCss(); initTooltips();
   try { initImageGuard(); } catch {}
-  try { const g = await import('../domain/geo.js'); g.initGeoWatch(); } catch(e){ console.info('[geo]', e?.message); }
+  // automatic profile/photo bonuses — grants itself wherever the change happens
+  try { const m = await import('../domain/admin-controls.js'); m.initRewardWatch(); } catch(e){ console.info('[rewards]', e?.message); }
   sync.initSync().then(() => { try { initSyncUi(user); } catch {} }).catch(e => console.info('[sync]', e?.message));
   try { initRail(); } catch(e){ console.error('[rail]', e); }
   try { initVerify(); } catch(e){ console.error('[verify]', e); }
@@ -259,10 +259,10 @@ function initUserChip(user){
   el.style.cssText += 'display:inline-flex;align-items:center;gap:8px;min-width:0';
 }
 function initLogout(){
-  document.querySelectorAll('[data-logout]').forEach(b => b.onclick = () => openModal({ title: 'تسجيل الخروج', bodyHtml: modalNote('هتقفل جلستك وترجع لصفحة الدخول. متأكد؟'), submitLabel: 'خروج 👋', onSubmit: (d, close) => { close(true); auth.endViewAs(); auth.logout(); auth.goLogin(); } }));
+  document.querySelectorAll('[data-logout]').forEach(b => b.onclick = () => openModal({ title:'تسجيل الخروج', bodyHtml: modalNote('هتقفل جلستك وترجع لصفحة الدخول. متأكد؟'), submitLabel:'خروج 👋', onSubmit:(d, close) => { close(true); auth.endViewAs(); auth.logout(); auth.goLogin(); } }));
 }
 function initScan(user){
-  if(!['assistant', 'teacher'].includes(user.role)){ document.querySelectorAll('[data-scan]').forEach(b => b.remove()); return; }
+  if(!['assistant','teacher'].includes(user.role)){ document.querySelectorAll('[data-scan]').forEach(b => b.remove()); return; }
   document.querySelectorAll('[data-scan]').forEach(b => b.onclick = async () => {
     try { const m = await import('../ui/assistant/scanner.js'); m.openScanShortcut({ camera: true }); }
     catch(e){ toast.error('السكان مش متاح: ' + e.message); }
@@ -275,7 +275,7 @@ function initSidebar(){
   let ov = document.getElementById('efOverlay');
   if(!ov){ ov = document.createElement('div'); ov.id = 'efOverlay'; ov.className = 'ef-overlay'; document.body.appendChild(ov); }
   let closeBtn = sb.querySelector('[data-nav-close]');
-  if(!closeBtn){ closeBtn = document.createElement('button'); closeBtn.type = 'button'; closeBtn.className = 'ef-nav-close'; closeBtn.setAttribute('data-nav-close', ''); closeBtn.setAttribute('aria-label', 'إغلاق القائمة'); closeBtn.textContent = '✕'; sb.appendChild(closeBtn); }
+  if(!closeBtn){ closeBtn = document.createElement('button'); closeBtn.type = 'button'; closeBtn.className = 'ef-nav-close'; closeBtn.setAttribute('data-nav-close',''); closeBtn.setAttribute('aria-label','إغلاق القائمة'); closeBtn.textContent = '✕'; sb.appendChild(closeBtn); }
   const isOpen = () => sb.classList.contains('open');
   const sync2 = () => { btn.setAttribute('aria-expanded', String(mq.matches && isOpen())); if(mq.matches) sb.setAttribute('aria-hidden', String(!isOpen())); else sb.removeAttribute('aria-hidden'); };
   const open = () => { if(!mq.matches) return; sb.classList.add('open'); ov.classList.add('show'); document.body.classList.add('ef-nav-open'); sync2(); };
@@ -284,12 +284,12 @@ function initSidebar(){
   closeBtn.onclick = close; ov.onclick = close;
   sb.addEventListener('click', e => { if(e.target.closest(NAV_SEL)) close(); });
   addEventListener('hashchange', close);
-  document.addEventListener('keydown', e => { if(e.key === 'Escape' && isOpen()){ close(); btn.focus({ preventScroll: true }); } });
+  document.addEventListener('keydown', e => { if(e.key === 'Escape' && isOpen()){ close(); btn.focus({ preventScroll:true }); } });
   const onMq = () => { if(!mq.matches){ sb.classList.remove('open'); ov.classList.remove('show'); document.body.classList.remove('ef-nav-open'); } sync2(); };
   mq.addEventListener ? mq.addEventListener('change', onMq) : mq.addListener(onMq);
   let x0 = null, y0 = null;
-  sb.addEventListener('touchstart', e => { const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; }, { passive: true });
-  sb.addEventListener('touchend', e => { if(x0 === null) return; const t = e.changedTouches[0]; const dx = t.clientX - x0, dy = Math.abs(t.clientY - y0); if(dx > 70 && dy < 60) close(); x0 = y0 = null; }, { passive: true });
+  sb.addEventListener('touchstart', e => { const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; }, { passive:true });
+  sb.addEventListener('touchend', e => { if(x0 === null) return; const t = e.changedTouches[0]; const dx = t.clientX - x0, dy = Math.abs(t.clientY - y0); if(dx > 70 && dy < 60) close(); x0 = y0 = null; }, { passive:true });
   sync2();
 }
 function initViewAsBar(user){
@@ -324,7 +324,7 @@ export async function initBell(user){
       if(t.closest('[data-close]')) return closePanel();
       if(t.closest('[data-sound]')){ const s = notify.getSettings(user.id); notify.saveSettings(user.id, { sound: s.sound === false }); return renderPanel(); }
       if(t.closest('[data-readall]')){ notify.markAllRead(user); return; }
-      if(t.closest('[data-clearall]')) return openModal({ title: 'مسح الإشعارات', bodyHtml: modalNote('هيتمسح كل إشعاراتك نهائياً.'), submitLabel: 'مسح 🗑️', onSubmit: (d, close) => { notify.clearAll(user); close(true); } });
+      if(t.closest('[data-clearall]')) return openModal({ title:'مسح الإشعارات', bodyHtml: modalNote('هيتمسح كل إشعاراتك نهائياً.'), submitLabel:'مسح 🗑️', onSubmit:(d, close) => { notify.clearAll(user); close(true); } });
       const o = t.closest('[data-open]'), l = t.closest('[data-later]'), dn = t.closest('[data-done]'), w = t.closest('[data-wa]');
       try {
         if(o){ const n = repo.get('notifications', o.dataset.open); notify.markRead(o.dataset.open); if(n) location.href = notify.linkFor(n); }
@@ -366,7 +366,7 @@ function initSearch(user){
 }
 export function openSearch(user = auth.getCurrentUser()){
   ensureCss();
-  openModal({ title: '🔎 بحث شامل', wide: true, submitLabel: false,
+  openModal({ title:'🔎 بحث شامل', wide:true, submitLabel:false,
     bodyHtml: modalNote('بحث في نطاقك. <b>Ctrl/Cmd + K</b>.') + `<input id="cpSearchQ" class="input" placeholder="اكتب حرفين على الأقل…" autocomplete="off"><div class="cp-sres" id="cpSearchRes"><div class="cp-empty"><span>⌨️</span>ابدأ كتابة</div></div>`,
     onOpen: R => { const q = R.querySelector('#cpSearchQ'), res = R.querySelector('#cpSearchRes'); let t = 0;
       q.oninput = () => { clearTimeout(t); t = setTimeout(() => runSearch(q.value, res, user), 180); };
