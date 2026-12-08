@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#7c6df2">
+<title>حالة السحابة — EduFlow</title>
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box}
+:root{
+  --ink:#04051a;--deep:#080b26;--pane:#101641;--pane2:#0a0f2e;--surf:#141b4a;
+  --line:rgba(146,152,255,.20);--line2:rgba(150,164,190,.13);
+  --txt:#f0f3ff;--txt2:#c6cfe8;--mute:#8b97ba;--dim:#606d92;
+  --iris:#7c6df2;--iris2:#a78bfa;--iris3:#c4b5fd;
+  --cyan:#22d3ee;--cyan2:#67e8f9;--magenta:#ec4899;--magenta2:#f9a8d4;
+  --jade:#10b981;--jade2:#34d399;--amber:#f59e0b;--amber2:#fbbf24;
+  --rose:#ef4444;--rose2:#f87171;--sky:#3b82f6;
+  --rl:24px;--rm:16px;--rs:11px}
+html,body{margin:0;padding:0;width:100%;min-height:100%;overflow-x:hidden}
+body{background:var(--ink);color:var(--txt);font-family:'Cairo',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+::selection{background:rgba(124,109,242,.4);color:#fff}
+::-webkit-scrollbar{width:12px;height:12px}
+::-webkit-scrollbar-track{background:rgba(124,109,242,.09);border-radius:99px;margin:4px}
+::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--iris),var(--iris2));border-radius:99px;border:3px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,var(--cyan),var(--iris2));background-clip:padding-box}
+*{scrollbar-width:thin;scrollbar-color:var(--iris) rgba(124,109,242,.09)}
+.bg{position:fixed;inset:0;z-index:0;pointer-events:none;user-select:none;overflow:hidden}
+.bg-mesh{position:absolute;inset:0;background:
+  radial-gradient(1100px 760px at 88% -6%,rgba(124,109,242,.44),transparent 62%),
+  radial-gradient(880px 640px at 4% 104%,rgba(34,211,238,.26),transparent 60%),
+  radial-gradient(700px 520px at 46% 40%,rgba(236,72,153,.16),transparent 64%),
+  radial-gradient(560px 440px at 96% 76%,rgba(16,185,129,.15),transparent 66%),
+  linear-gradient(168deg,#070a24 0%,#0d1236 46%,#06091f 100%)}
+.orb{position:absolute;border-radius:50%;filter:blur(78px);opacity:.5}
+.orb.a{width:430px;height:430px;top:-120px;right:-100px;background:radial-gradient(circle,rgba(124,109,242,.74),transparent 68%);animation:drift 23s ease-in-out infinite}
+.orb.b{width:350px;height:350px;bottom:2%;left:-90px;background:radial-gradient(circle,rgba(34,211,238,.52),transparent 68%);animation:drift 29s ease-in-out infinite reverse}
+.orb.c{width:270px;height:270px;top:40%;left:48%;background:radial-gradient(circle,rgba(236,72,153,.4),transparent 70%);animation:drift 35s ease-in-out infinite}
+.bg-grid{position:absolute;inset:0;opacity:.05;background-image:linear-gradient(rgba(255,255,255,.7) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.7) 1px,transparent 1px);background-size:52px 52px}
+.bg-grain{position:absolute;inset:-8%;opacity:.05;animation:grain 8s steps(4) infinite;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='150' height='150' filter='url(%23n)'/%3E%3C/svg%3E")}
+.bg-vig{position:absolute;inset:0;background:radial-gradient(125% 100% at 50% 46%,transparent 50%,rgba(2,3,14,.66) 100%)}
+@keyframes drift{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(-36px,30px) scale(1.08)}66%{transform:translate(28px,-24px) scale(.94)}}
+@keyframes grain{0%,100%{transform:translate(0,0)}25%{transform:translate(-2%,1%)}50%{transform:translate(1%,-2%)}75%{transform:translate(2%,2%)}}
+@keyframes rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes flow{0%{background-position:0 0}100%{background-position:34px 0}}
+@keyframes beat{0%,100%{box-shadow:0 0 0 0 rgba(52,211,153,.5)}70%{box-shadow:0 0 0 17px rgba(52,211,153,0)}}
+@keyframes blink{0%,100%{opacity:.5}50%{opacity:1}}
+@keyframes pop{0%{transform:scale(.84);opacity:0}62%{transform:scale(1.05)}100%{transform:scale(1);opacity:1}}
+.wrap{position:relative;z-index:1;max-width:1120px;margin:0 auto;padding:22px 18px 76px;display:flex;flex-direction:column;gap:17px}
+/* top */
+.top{display:flex;align-items:center;gap:15px;padding:17px 21px;border-radius:var(--rl);background:linear-gradient(135deg,rgba(124,109,242,.22),rgba(34,211,238,.08));border:1px solid rgba(167,139,250,.34);animation:rise .55s cubic-bezier(.2,.85,.3,1) both;flex-wrap:wrap}
+.top img{width:50px;height:50px;border-radius:15px;background:#fff;padding:6px;flex:none;box-shadow:0 12px 32px rgba(124,109,242,.45);object-fit:contain}
+.top .tt{flex:1;min-width:190px}
+.top h1{font-size:21px;font-weight:900;margin:0 0 3px;letter-spacing:-.3px}
+.top p{font-size:11.5px;color:var(--txt2);margin:0;line-height:1.75}
+.top .links{display:flex;gap:7px;flex-wrap:wrap}
+.top a{padding:9px 15px;border-radius:var(--rs);border:1px solid var(--line2);background:rgba(9,13,36,.6);color:var(--txt2);font-size:11.5px;font-weight:800;text-decoration:none;transition:.18s;white-space:nowrap}
+.top a:hover{border-color:rgba(167,139,250,.5);color:var(--iris2);transform:translateY(-2px)}
+/* verdict */
+.verdict{position:relative;overflow:hidden;border-radius:var(--rl);padding:26px;border:1px solid transparent;box-shadow:0 26px 68px rgba(3,5,20,.58);animation:rise .6s cubic-bezier(.2,.85,.3,1) .06s both}
+.verdict.good{background:linear-gradient(142deg,rgba(16,185,129,.26),rgba(9,14,34,.94) 62%);border-color:rgba(52,211,153,.48)}
+.verdict.warn{background:linear-gradient(142deg,rgba(245,158,11,.24),rgba(9,14,34,.94) 62%);border-color:rgba(251,191,36,.46)}
+.verdict.bad{background:linear-gradient(142deg,rgba(239,68,68,.24),rgba(9,14,34,.94) 62%);border-color:rgba(248,113,113,.46)}
+.verdict::before{content:"";position:absolute;inset:0;opacity:.13;pointer-events:none;background-image:radial-gradient(rgba(255,255,255,.6) 1px,transparent 1px);background-size:23px 23px}
+.vrow{position:relative;display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+.ring{width:122px;height:122px;border-radius:50%;display:grid;place-items:center;position:relative;flex:none}
+.ring::after{content:"";position:absolute;inset:14px;border-radius:50%;background:rgba(6,9,28,.94)}
+.ring b{position:relative;z-index:1;font-family:'Poppins',monospace;font-size:32px;font-weight:800;line-height:1}
+.ring small{position:relative;z-index:1;display:block;font-size:9.5px;color:var(--mute);text-align:center;margin-top:3px;font-weight:700}
+.vtx{flex:1;min-width:230px}
+.vey{font-size:11px;font-weight:800;letter-spacing:.7px;opacity:.85;text-transform:uppercase}
+.vtx h2{font-size:clamp(20px,3.4vw,29px);font-weight:900;margin:6px 0 8px;line-height:1.25;letter-spacing:-.4px}
+.vtx p{font-size:12.5px;line-height:1.9;color:var(--txt2);margin:0}
+.vtags{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+.tag{font-size:9.5px;font-weight:800;padding:5px 12px;border-radius:99px;background:rgba(124,109,242,.18);color:var(--iris3);border:1px solid rgba(167,139,250,.34);white-space:nowrap}
+.tag.jade{background:rgba(16,185,129,.18);color:var(--jade2);border-color:rgba(52,211,153,.4)}
+.tag.amber{background:rgba(245,158,11,.18);color:var(--amber2);border-color:rgba(251,191,36,.4)}
+.tag.rose{background:rgba(239,68,68,.18);color:var(--rose2);border-color:rgba(248,113,113,.4)}
+.tag.cyan{background:rgba(34,211,238,.18);color:var(--cyan2);border-color:rgba(103,232,249,.4)}
+.tag.mute{background:rgba(150,164,190,.14);color:var(--mute);border-color:var(--line2)}
+/* kpis */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(124px,1fr));gap:11px}
+.kpi{position:relative;overflow:hidden;background:linear-gradient(152deg,rgba(16,22,65,.9),rgba(9,14,34,.76));border:1px solid var(--line);border-radius:var(--rm);padding:17px 13px;text-align:center;transition:transform .24s,border-color .24s;animation:rise .5s cubic-bezier(.2,.85,.3,1) both}
+.kpi:hover{transform:translateY(-5px);border-color:rgba(167,139,250,.45)}
+.kpi::before{content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,var(--kh,var(--iris)),var(--kh2,var(--iris2)))}
+.kpi i{font-style:normal;font-size:21px;display:block;line-height:1}
+.kpi b{display:block;font-family:'Poppins',monospace;font-size:27px;font-weight:800;color:var(--kh2,var(--iris2));margin-top:6px;line-height:1.1}
+.kpi span{display:block;font-size:10px;color:var(--mute);font-weight:700;margin-top:5px;line-height:1.4}
+/* card */
+.card{position:relative;overflow:hidden;background:linear-gradient(152deg,rgba(16,22,65,.9),rgba(9,14,34,.76));border:1px solid var(--line);border-radius:var(--rl);padding:21px;display:flex;flex-direction:column;gap:15px;backdrop-filter:blur(13px);animation:rise .55s cubic-bezier(.2,.85,.3,1) both}
+.card::before{content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,var(--ch,var(--iris)),var(--ch2,var(--iris2)))}
+.card.rose{border-color:rgba(248,113,113,.36);background:linear-gradient(152deg,rgba(239,68,68,.09),rgba(9,14,34,.88))}
+.ch{display:flex;align-items:center;gap:11px;flex-wrap:wrap}
+.ch b{flex:1;min-width:150px;font-size:16px;font-weight:900;letter-spacing:-.2px}
+.ch .sub{font-size:11px;color:var(--mute);width:100%;line-height:1.7}
+/* progress */
+.prog{height:13px;border-radius:99px;background:rgba(150,164,190,.16);overflow:hidden;position:relative}
+.prog i{display:block;height:100%;border-radius:99px;background:repeating-linear-gradient(90deg,var(--jade2) 0 14px,rgba(52,211,153,.36) 14px 34px);background-size:34px 100%;animation:flow .9s linear infinite;transition:width .3s}
+.proglbl{display:flex;justify-content:space-between;font-size:10.5px;color:var(--mute);font-weight:700;margin-top:6px}
+/* table */
+.tbl{border:1px solid var(--line);border-radius:var(--rm);overflow:auto;max-height:440px;background:rgba(5,7,26,.55)}
+.tbl table{width:100%;border-collapse:collapse;font-size:12px;min-width:520px}
+.tbl th{background:linear-gradient(180deg,rgba(124,109,242,.24),rgba(124,109,242,.09));padding:12px 11px;text-align:start;font-size:10px;font-weight:800;position:sticky;top:0;z-index:2;white-space:nowrap;letter-spacing:.2px}
+.tbl td{padding:11px;border-top:1px solid var(--line2);font-family:'Poppins',monospace}
+.tbl td.n{font-family:'Cairo',sans-serif;font-weight:700}
+.tbl tr.sync td{background:rgba(16,185,129,.055)}
+.tbl tr.partial td{background:rgba(245,158,11,.07)}
+.tbl tr.missing td{background:rgba(239,68,68,.07)}
+.tbl tbody tr:hover td{filter:brightness(1.2)}
+.bar-mini{height:6px;border-radius:99px;background:rgba(150,164,190,.18);overflow:hidden;min-width:64px}
+.bar-mini i{display:block;height:100%;border-radius:99px;transition:width .5s}
+/* buttons */
+.acts{display:flex;gap:10px;flex-wrap:wrap}
+.btn{position:relative;overflow:hidden;flex:1 1 auto;min-width:152px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:14px 21px;border-radius:14px;border:none;background:linear-gradient(135deg,var(--iris),#5b4fd6);color:#fff;font-family:inherit;font-size:13px;font-weight:900;cursor:pointer;text-decoration:none!important;letter-spacing:.2px;transition:transform .2s cubic-bezier(.2,.85,.3,1),box-shadow .2s;box-shadow:0 10px 28px rgba(92,79,214,.38)}
+.btn .sh{position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.3),transparent 70%);transform:translateX(-130%);transition:transform .68s cubic-bezier(.2,.85,.3,1);pointer-events:none}
+.btn:hover .sh{transform:translateX(130%)}
+.btn:hover{transform:translateY(-3px);box-shadow:0 18px 44px rgba(92,79,214,.55)}
+.btn:active{transform:translateY(0) scale(.985)}
+.btn.jade{background:linear-gradient(135deg,var(--jade2),#059669);box-shadow:0 10px 28px rgba(5,150,105,.38)}
+.btn.jade:hover{box-shadow:0 18px 44px rgba(5,150,105,.55)}
+.btn.cyan{background:linear-gradient(135deg,var(--cyan),#0891b2);box-shadow:0 10px 28px rgba(8,145,178,.38)}
+.btn.amber{background:linear-gradient(135deg,var(--amber2),#d97706);box-shadow:0 10px 28px rgba(217,119,6,.38)}
+.btn.rose{background:linear-gradient(135deg,var(--rose2),#b91c1c);box-shadow:0 10px 28px rgba(185,28,28,.38)}
+.btn.gh{background:rgba(9,13,36,.75);border:1px solid var(--line2);color:var(--txt2);box-shadow:none}
+.btn.gh:hover{border-color:rgba(167,139,250,.5);color:var(--iris2);background:rgba(124,109,242,.11)}
+.btn.sm{padding:9px 15px;font-size:11.5px;min-width:0;flex:0 0 auto;border-radius:var(--rs)}
+.btn:disabled{opacity:.42;pointer-events:none;filter:grayscale(.5)}
+.spin{width:16px;height:16px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;flex:none}
+/* notes */
+.note{border-radius:13px;padding:12px 15px;font-size:12px;line-height:1.9;background:rgba(59,130,246,.09);border:1px solid rgba(59,130,246,.27);color:var(--txt2)}
+.note b{color:var(--iris2)}
+.note.jade{background:rgba(16,185,129,.09);border-color:rgba(52,211,153,.32)}.note.jade b{color:var(--jade2)}
+.note.amber{background:rgba(245,158,11,.09);border-color:rgba(251,191,36,.32)}.note.amber b{color:var(--amber2)}
+.note.rose{background:rgba(239,68,68,.09);border-color:rgba(248,113,113,.32)}.note.rose b{color:var(--rose2)}
+.note code{font-family:'Poppins',monospace;font-size:10.5px;background:rgba(150,164,190,.15);padding:2px 7px;border-radius:6px;color:var(--cyan2);word-break:break-all}
+/* diag */
+.diag{display:flex;flex-direction:column;gap:8px}
+.drow{display:flex;align-items:flex-start;gap:12px;padding:13px 15px;border:1px solid var(--line2);border-radius:13px;background:rgba(5,7,26,.5);transition:.2s}
+.drow.ok{border-color:rgba(52,211,153,.36);background:rgba(16,185,129,.06)}
+.drow.bad{border-color:rgba(248,113,113,.36);background:rgba(239,68,68,.06)}
+.drow .mk{font-size:17px;flex:none;line-height:1.35}
+.drow .dt{flex:1;min-width:0}
+.drow b{display:block;font-size:12.5px;font-weight:800;margin-bottom:3px}
+.drow small{display:block;font-size:10.5px;color:var(--mute);line-height:1.7;word-break:break-word}
+/* log */
+.log{max-height:250px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding-inline-end:5px}
+.lrow{display:flex;gap:10px;padding:9px 12px;border-radius:10px;background:rgba(5,7,26,.5);border:1px solid var(--line2);font-size:11px;line-height:1.65}
+.lrow.ok{border-inline-start:3px solid var(--jade2)}
+.lrow.bad{border-inline-start:3px solid var(--rose2)}
+.lrow.warn{border-inline-start:3px solid var(--amber2)}
+.lrow .lt{font-family:'Poppins',monospace;font-size:9.5px;color:var(--mute);flex:none}
+.empty{text-align:center;padding:30px;color:var(--mute);font-size:13px}
+.empty i{font-style:normal;font-size:36px;display:block;margin-bottom:10px}
+/* modal */
+.mask{position:fixed;inset:0;z-index:9000;background:rgba(3,5,18,.86);backdrop-filter:blur(10px);display:grid;place-items:center;padding:18px;animation:rise .25s}
+.mask .card{max-width:520px;width:100%;animation:pop .4s cubic-bezier(.2,.85,.3,1) both}
+.in{width:100%;padding:13px 15px;border-radius:13px;border:1px solid var(--line2);background:rgba(5,7,26,.7);color:var(--txt);font-family:inherit;font-size:14.5px;font-weight:700;transition:.2s}
+.in:focus{outline:none;border-color:var(--iris);box-shadow:0 0 0 4px rgba(124,109,242,.17)}
+.lbl{font-size:11.5px;font-weight:800;color:var(--mute);display:block;margin-bottom:7px}
+.code{width:100%;min-height:150px;font-family:'Poppins',monospace;font-size:10.5px;line-height:1.7;direction:ltr;text-align:left;background:rgba(5,7,26,.72);border:1px solid var(--line2);border-radius:13px;padding:13px;color:var(--txt2);resize:vertical}
+@media (max-width:640px){
+  .wrap{padding:15px 12px 60px;gap:14px}
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .verdict{padding:19px}.ring{width:96px;height:96px}.ring b{font-size:25px}
+  .btn{flex:1 1 100%}.btn.sm{flex:0 0 auto}
+  .tbl{max-height:none}
+  .top{padding:14px 16px}.top h1{font-size:18px}
+}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true">
+  <div class="bg-mesh"></div><div class="orb a"></div><div class="orb b"></div><div class="orb c"></div>
+  <div class="bg-grid"></div><div class="bg-grain"></div><div class="bg-vig"></div>
+</div>
+<main class="wrap" id="root"></main>
+
+<script type="module">
+import { repo } from '../js/core/repo.js';
+import { initCore, initDatabase } from '../js/core/init.js';
+import * as cloud from '../js/core/cloud.js';
+import { FIREBASE_CONFIG, PROJECT_LABEL, RULES_URL, CONSOLE_URL, RULES_OPEN, RULES_SAFE } from '../js/core/firebase-config.js';
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = n => Number(n || 0).toLocaleString('en-US');
+const ago = t => { if(!t) return '—'; const s = Math.floor((Date.now()-t)/1000); if(s<60) return 'الآن'; if(s<3600) return 'من '+Math.floor(s/60)+' د'; return 'من '+Math.floor(s/3600)+' س'; };
+const S = { busy:false, prog:0, progText:'', log:[], diag:null, snap:null, tab:'collections' };
+window._pageReady = true;
+
+function say(t, tone=''){ S.log.unshift({ t, tone, at:Date.now() }); if(S.log.length>70) S.log.pop(); render(); }
+
+function verdict(s){
+  if(!s.connected) return { tone:'bad', title:'مش متصل بالسحابة', desc:'اضغط «اتصل بالسحابة» — الإعدادات محفوظة في الكود فمش محتاج تكتب حاجة.', pct:0 };
+  if(s.remoteTotal === null) return { tone:'warn', title:'متصل — لسه ما عدّيناش', desc:'اضغط «عدّ السحابة» عشان نقارن كل كولكشن بجهازك.', pct:35 };
+  if(!s.remoteTotal) return { tone:'warn', title:'السحابة فاضية', desc:'مفيش بيانات على Firestore. لو بياناتك على الجهاز ده اضغط «ارفع كل حاجة».', pct:45 };
+  if(s.health === 100 && s.pinned) return { tone:'good', title:'كل المنصة على السحابة ✅', desc:'كل كولكشن مطابق والاتصال مثبّت. أي جهاز يفتح نفس المشروع هيشوف نفس البيانات.', pct:100 };
+  if(s.health === 100) return { tone:'warn', title:'البيانات كاملة — الاتصال مش مثبّت', desc:'اضغط «ثبّت الاتصال» عشان كل صفحة تتصل تلقائياً بدل ما ترجع محلي.', pct:82 };
+  return { tone:'warn', title:'فيه '+fmt(s.missing+s.partial)+' كولكشن ناقص', desc:'اضغط «اسحب من السحابة» عشان تنزّل الناقص على الجهاز ده.', pct:Math.max(20,s.health) };
+}
+
+function render(){
+  const s = S.snap || cloud.snapshot();
+  const V = verdict(s);
+  const color = V.tone==='good'?'#34d399':V.tone==='warn'?'#fbbf24':'#f87171';
+  $('root').innerHTML = `
+    <div class="top">
+      <img src="../icon.svg" alt="">
+      <div class="tt"><h1>☁️ حالة السحابة</h1><p>تأكد إن كل بيانات المنصة على Firestore وكل جهاز يشوفها</p></div>
+      <div class="links">
+        <a href="admin.html">🛡️ الأدمن</a>
+        <a href="login.html">🔑 الدخول</a>
+        <a href="online.html">🌐 النقل</a>
+        <a href="verify.html">✅ التحقق</a>
+      </div>
+    </div>
+
+    <div class="verdict ${V.tone}">
+      <div class="vrow">
+        <div class="ring" style="background:conic-gradient(${color} ${V.pct}%,rgba(150,164,190,.16) 0)">
+          <b style="color:${color}">${V.pct}%</b><small>على السحابة</small>
+        </div>
+        <div class="vtx">
+          <div class="vey">${V.tone==='good'?'سليم بالكامل':V.tone==='warn'?'محتاج خطوة':'مقطع'}</div>
+          <h2>${V.title}</h2><p>${V.desc}</p>
+          <div class="vtags">
+            <span class="tag ${s.connected?'jade':'rose'}">${s.connected?'☁️ متصل '+(s.ping?.ms||0)+'ms':'⛔ مقطع'}</span>
+            <span class="tag cyan">${esc(s.project||PROJECT_LABEL)}</span>
+            <span class="tag ${s.pinned?'jade':'amber'}">${s.pinned?'📌 مثبّت':'⚠️ مش مثبّت'}</span>
+            <span class="tag mute">💻 ${esc(s.mode)}</span>
+            <span class="tag ${s.online?'jade':'rose'}">${s.online?'🌐 أونلاين':'📴 أوفلاين'}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="kpis">
+      ${[
+        ['💻',fmt(s.localTotal),'على جهازك','--kh:#7c6df2;--kh2:#a78bfa'],
+        ['☁️',s.remoteTotal===null?'—':fmt(s.remoteTotal),'على السحابة','--kh:#22d3ee;--kh2:#67e8f9'],
+        ['✅',fmt(s.synced),'كولكشن مطابق','--kh:#10b981;--kh2:#34d399'],
+        ['⚠️',fmt(s.partial),'ناقص جزئي','--kh:#f59e0b;--kh2:#fbbf24'],
+        ['⛔',fmt(s.missing),'ناقص كلي','--kh:#ef4444;--kh2:#f87171'],
+        ['📥',ago(s.lastPull),'آخر سحب','--kh:#ec4899;--kh2:#f9a8d4']
+      ].map(([i,v,l,st],k)=>`<div class="kpi" style="${st};animation-delay:${k*55}ms"><i>${i}</i><b>${v}</b><span>${l}</span></div>`).join('')}
+    </div>
+
+    ${S.busy?`<div class="card" style="--ch:#f59e0b;--ch2:#fbbf24">
+      <div class="ch"><span class="spin"></span><b>${esc(S.progText||'جاري التنفيذ…')}</b><span class="tag amber">${S.prog}%</span></div>
+      <div class="prog"><i style="width:${S.prog}%"></i></div>
+      <div class="proglbl"><span>العملية شغالة</span><span>${S.prog}%</span></div></div>`:''}
+
+    <div class="card" style="--ch:#10b981;--ch2:#34d399">
+      <div class="ch"><b>⚡ الإجراءات</b><span class="sub">كل زر بيشتغل على طول — مفيش خطوة مخفية</span></div>
+      <div class="acts">
+        <button class="btn cyan" data-connect ${S.busy?'disabled':''}><span class="sh"></span>${s.connected?'🔄 إعادة الاتصال':'☁️ اتصل بالسحابة'}</button>
+        <button class="btn gh" data-count ${s.connected&&!S.busy?'':'disabled'}>🔢 عدّ السحابة</button>
+        <button class="btn jade" data-pull ${s.connected&&!S.busy?'':'disabled'}><span class="sh"></span>📥 اسحب من السحابة</button>
+        <button class="btn amber" data-push ${s.connected&&!S.busy&&s.localTotal?'':'disabled'}><span class="sh"></span>📤 ارفع كل حاجة</button>
+      </div>
+      <div class="acts">
+        <button class="btn ${s.pinned?'gh':''}" data-pin ${S.busy?'disabled':''}><span class="sh"></span>📌 ثبّت الاتصال للدومين ده</button>
+        <button class="btn gh" data-diag ${S.busy?'disabled':''}>🩺 تشخيص كامل</button>
+        <button class="btn gh" data-rules>🔒 القواعد</button>
+        <a class="btn gh" href="${CONSOLE_URL}" target="_blank" rel="noopener">🔗 Console</a>
+      </div>
+      <div class="note ${s.pinned?'jade':'amber'}">${s.pinned
+        ? '<b>✅ الاتصال مثبّت.</b> كل صفحة تفتحها على الدومين ده هتتصل بـFirestore تلقائياً وتسحب لو المخزن فاضي.'
+        : '<b>⚠️ الاتصال مش مثبّت.</b> معناه إن الصفحات ممكن ترجع للوضع المحلي وتبقى فاضية. اضغط تثبيت — أو اعمل سحب وهو بيثبّت تلقائياً.'}</div>
+    </div>
+
+    ${S.diag?`<div class="card" style="--ch:#3b82f6;--ch2:#60a5fa">
+      <div class="ch"><b>🩺 نتيجة التشخيص</b><span class="tag ${S.diag.every(d=>d.ok)?'jade':'amber'}">${S.diag.filter(d=>d.ok).length}/${S.diag.length}</span></div>
+      <div class="diag">${S.diag.map(d=>`<div class="drow ${d.ok?'ok':'bad'}"><span class="mk">${d.ok?'✅':'⛔'}</span><div class="dt"><b>${esc(d.label)}</b><small>${esc(d.detail)}</small></div></div>`).join('')}</div>
+    </div>`:''}
+
+    <div class="card">
+      <div class="ch"><b>📊 كل كولكشن — جهازك مقابل السحابة</b>
+        <span class="tag jade">${fmt(s.synced)} مطابق</span>
+        <span class="tag amber">${fmt(s.partial)} جزئي</span>
+        <span class="tag rose">${fmt(s.missing)} ناقص</span>
+        <span class="sub">الأرقام بصيغة <b>محلي / سحابة</b>. الشريط يوري نسبة الموجود على جهازك. 💾 = محلي بالتصميم ومش بيتزامن.</span></div>
+      ${s.rows.length?`<div class="tbl"><table><thead><tr><th>الكولكشن</th><th>محلي</th><th>سحابة</th><th>التغطية</th><th>الحالة</th></tr></thead>
+        <tbody>${s.rows.map(r=>{
+          const pct = r.remote ? Math.min(100,Math.round(r.local*100/r.remote)) : (r.local?100:0);
+          const col = r.localOnly?'#8b97ba':r.state==='synced'?'#34d399':r.state==='partial'?'#fbbf24':r.state==='missing'?'#f87171':'#a78bfa';
+          const label = r.localOnly?'💾 محلي':r.state==='synced'?'✅ مطابق':r.state==='partial'?'⚠️ جزئي':r.state==='missing'?'⛔ ناقص':'❓ غير معروف';
+          return `<tr class="${r.localOnly?'':r.state}">
+            <td class="n">${esc(r.col)}${r.core?' <span class="tag cyan" style="font-size:8px;padding:2px 7px">أساسي</span>':''}</td>
+            <td>${fmt(r.local)}</td><td>${r.remote===null?'—':fmt(r.remote)}</td>
+            <td><div class="bar-mini"><i style="width:${pct}%;background:${col}"></i></div></td>
+            <td class="n" style="color:${col}">${label}</td></tr>`;
+        }).join('')}</tbody></table></div>`
+        :'<div class="empty"><i>📭</i>مفيش بيانات لا محلي ولا سحابة — اضغط «اتصل بالسحابة» الأول</div>'}
+    </div>
+
+    ${S.log.length?`<div class="card" style="--ch:#ec4899;--ch2:#f9a8d4">
+      <div class="ch"><b>🧾 سجل العمليات</b><button class="btn gh sm" data-clear>مسح</button></div>
+      <div class="log">${S.log.map(l=>`<div class="lrow ${l.tone}"><span class="lt">${new Date(l.at).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}</span><span style="flex:1">${esc(l.t)}</span></div>`).join('')}</div>
+    </div>`:''}
+  `;
+  bind();
+}
+function bind(){
+  const q = s => document.querySelector(s);
+  q('[data-clear]')?.addEventListener('click',()=>{ S.log=[]; render(); });
+  q('[data-connect]')?.addEventListener('click', async ()=>{
+    S.busy=true; S.progText='بيتصل بـ'+PROJECT_LABEL+'…'; S.prog=25; render();
+    try{ await cloud.connect(true); say('اتصل بـ'+PROJECT_LABEL+' ✅','ok');
+      S.progText='بيعُدّ السحابة…'; S.prog=60; render();
+      await cloud.countRemote(); say('اتعدّت السحابة ✅','ok');
+    }catch(e){ say('فشل الاتصال: '+(e?.message||e),'bad'); }
+    S.busy=false; S.prog=100; render();
+  });
+  q('[data-count]')?.addEventListener('click', async ()=>{
+    S.busy=true; S.prog=0; render();
+    try{ await cloud.countRemote({ onProgress:(i,n,c)=>{ S.progText='بيعُدّ '+c+'…'; S.prog=Math.round(i*100/n); if(i%6===0) render(); } });
+      say('اتعدّت السحابة ✅','ok');
+    }catch(e){ say('فشل العدّ: '+(e?.message||e),'bad'); }
+    S.busy=false; render();
+  });
+  q('[data-pull]')?.addEventListener('click',()=>ask('📥 سحب من السحابة',
+    'هيتم تنزيل كل البيانات من Firestore وكتابتها على الجهاز ده. اللي بنفس الـid هيتكتب فوقه. الاتصال هيتثبّت تلقائياً بعدها.','اسحب', async ()=>{
+      S.busy=true; S.prog=0; render();
+      try{ const n = await cloud.pull({ onProgress:(i,t,c,w)=>{ S.progText='بينزّل '+c+'…'; S.prog=Math.round(i*100/t); if(i%4===0) render(); } });
+        say('اتسحب '+fmt(n)+' مستند ✅ والاتصال اتثبّت','ok');
+      }catch(e){ say('فشل السحب: '+(e?.message||e),'bad'); }
+      S.busy=false; S.prog=100; render();
+    }));
+  q('[data-push]')?.addEventListener('click',()=>ask('📤 رفع كل حاجة',
+    'هيترفع <b>'+fmt(cloud.snapshot().localTotal)+'</b> مستند من جهازك لـFirestore. اللي على السحابة بنفس الـid هيتكتب فوقه. سجل التدقيق وأمثاله مش بيتزامنوا.','ارفع', async ()=>{
+      S.busy=true; S.prog=0; render();
+      try{ const n = await cloud.push({ onProgress:(i,t,c,w)=>{ S.progText='بيرفع '+c+'…'; S.prog=Math.round(i*100/t); render(); } });
+        say('اترفع '+fmt(n)+' مستند ✅','ok');
+      }catch(e){ say('فشل الرفع: '+(e?.message||e),'bad'); }
+      S.busy=false; S.prog=100; render();
+    }));
+  q('[data-pin]')?.addEventListener('click',()=>{ cloud.pin(); say('اتثبّت الاتصال للدومين ده 📌','ok'); });
+  q('[data-diag]')?.addEventListener('click', async ()=>{
+    S.busy=true; S.progText='بيفحص…'; S.prog=40; render();
+    try{ S.diag = await cloud.diagnose(); say('التشخيص خلص','ok'); }catch(e){ say('فشل التشخيص: '+(e?.message||e),'bad'); }
+    S.busy=false; render();
+  });
+  q('[data-rules]')?.addEventListener('click',()=>{
+    const m = document.createElement('div');
+    m.className='mask';
+    m.innerHTML = `<div class="card" style="--ch:#f59e0b;--ch2:#fbbf24">
+      <div class="ch"><b>🔒 قواعد Firestore</b></div>
+      <div class="note amber">لو الاتصال فشل بـ <code>permission</code> الصق القواعد المفتوحة مؤقتاً، وبعد ما تخلص رجّع الآمنة.</div>
+      <div><span class="lbl">مفتوحة — للتجربة والنقل بس</span><textarea class="code" readonly>${esc(RULES_OPEN)}</textarea>
+        <div class="acts" style="margin-top:9px"><button class="btn amber sm" data-cp="open">📋 نسخ المفتوحة</button></div></div>
+      <div><span class="lbl">آمنة — بعد تفعيل Firebase Auth</span><textarea class="code" readonly style="min-height:210px">${esc(RULES_SAFE)}</textarea>
+        <div class="acts" style="margin-top:9px"><button class="btn jade sm" data-cp="safe">📋 نسخ الآمنة</button>
+          <a class="btn gh sm" href="${RULES_URL}" target="_blank" rel="noopener">🔗 صفحة القواعد</a></div></div>
+      <div class="acts"><button class="btn gh" data-x>إغلاق</button></div></div>`;
+    document.body.appendChild(m);
+    m.querySelector('[data-x]').onclick=()=>m.remove();
+    m.onclick=e=>{ if(e.target===m) m.remove(); };
+    m.querySelectorAll('[data-cp]').forEach(b=>b.onclick=async()=>{
+      try{ await navigator.clipboard.writeText(b.dataset.cp==='open'?RULES_OPEN:RULES_SAFE); say('اتنسخت القواعد 📋','ok'); }catch{ say('النسخ مش متاح','bad'); }
+      m.remove();
+    });
+  });
+}
+function ask(title, html, word, run){
+  const m = document.createElement('div');
+  m.className='mask';
+  m.innerHTML = `<div class="card" style="--ch:${word==='ارفع'?'#f59e0b':'#10b981'};--ch2:${word==='ارفع'?'#fbbf24':'#34d399'}">
+    <div class="ch"><b>${title}</b></div>
+    <div class="note ${word==='ارفع'?'amber':'jade'}">${html}</div>
+    <div><span class="lbl">اكتب «${word}» للتأكيد</span><input class="in" id="askIn" placeholder="${word}" autocomplete="off"></div>
+    <div class="acts"><button class="btn gh" data-x>إلغاء</button>
+      <button class="btn ${word==='ارفع'?'amber':'jade'}" data-ok disabled><span class="sh"></span>${word}</button></div></div>`;
+  document.body.appendChild(m);
+  const i=m.querySelector('#askIn'), ok=m.querySelector('[data-ok]');
+  i.oninput=()=>{ ok.disabled=i.value.trim()!==word; };
+  i.onkeydown=e=>{ if(e.key==='Enter'&&!ok.disabled) ok.click(); };
+  m.querySelector('[data-x]').onclick=()=>m.remove();
+  m.onclick=e=>{ if(e.target===m) m.remove(); };
+  ok.onclick=()=>{ m.remove(); run(); };
+  setTimeout(()=>i.focus(),80);
+}
+
+boot();
+async function boot(){
+  render();
+  try{ initCore(); await initDatabase(); }catch(e){ say('init: '+(e?.message||e),'warn'); }
+  cloud.watch(s=>{ S.snap=s; if(!S.busy) render(); });
+  cloud.startKeepAlive(90000);
+  S.busy=true; S.progText='بيتصل ويفحص…'; S.prog=20; render();
+  try{
+    await cloud.connect(true);
+    say('اتصل بـ'+PROJECT_LABEL+' ✅','ok');
+    S.progText='بيعُدّ السحابة…'; S.prog=55; render();
+    await cloud.countRemote();
+    const s = cloud.snapshot();
+    say('السحابة: '+fmt(s.remoteTotal)+' مستند · جهازك: '+fmt(s.localTotal),'ok');
+    if(s.remoteTotal && s.localTotal < s.remoteTotal * 0.9){
+      S.progText='المخزن ناقص — بنسحب تلقائياً…'; S.prog=70; render();
+      const n = await cloud.pull({ onProgress:(i,t,c)=>{ S.progText='بينزّل '+c+'…'; S.prog=70+Math.round(i*28/t); if(i%5===0) render(); } });
+      say('سحب تلقائي: '+fmt(n)+' مستند ✅','ok');
+    } else if(!s.pinned){ cloud.pin(); say('اتثبّت الاتصال تلقائياً 📌','ok'); }
+  }catch(e){
+    const denied=/permission|insufficient/i.test(String(e?.message||''));
+    say((denied?'القواعد مقفولة — افتحها مؤقتاً من زر القواعد':'فشل: ')+(denied?'':(e?.message||e)),'bad');
+  }
+  S.busy=false; S.prog=100; render();
+}
+</script>
+</body>
+</html>

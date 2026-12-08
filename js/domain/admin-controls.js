@@ -1,5 +1,5 @@
 // Admin controls — rewards (auto-granted), term freeze, fresh start, security.
-// NEW: a watcher grants photoUpload + profileComplete automatically wherever the change happens.
+// FIX: REWARD_DEFS destructuring had an extra comma → points was reading the mode string.
 import { repo } from '../core/repo.js';
 import { EventBus } from '../core/bus.js';
 import { auth } from '../core/auth.js';
@@ -12,26 +12,37 @@ const today = () => new Date().toISOString().slice(0, 10);
 const adminOnly = () => { const u = auth.getCurrentUser(); if(u?.role !== 'admin') throw new Error('للأدمن بس 🚫'); return u; };
 const staffOnly = () => { const u = auth.getCurrentUser(); if(!['admin','assistant','teacher'].includes(u?.role)) throw new Error('مش مسموح 🚫'); return u; };
 
-/* ═══════════════ REWARDS ═══════════════ */
+/* ═════════ REWARDS ═════════ */
+// [key, label, points, mode, hint]
 export const REWARD_DEFS = [
-  ['photoUpload',     '📷 صورة شخصية',        10, 'once',    'ارفع صورتك الشخصية أول مرة'],
-  ['profileComplete', '🎯 بروفايل كامل',      10, 'once',    'كمّل كل بياناتك: الاسم · الموبايل · المدرسة · العنوان · ولي الأمر'],
-  ['firstAttendance', '📸 أول حضور',           5, 'once',    'احضر أول حصة'],
-  ['perfectWeek',     '🔥 أسبوع حضور كامل',  15, 'weekly',  'حضر كل حصص الأسبوع'],
-  ['examPass',        '🏅 نجاح في امتحان',    10, 'perRef',  'نجّح امتحان'],
-  ['examFull',        '💯 درجة كاملة',        25, 'perRef',  'جيب الدرجة النهائية'],
-  ['challengeWin',    '🎮 الفوز في تحدي',      8, 'perRef',  'اكسب تحدي'],
-  ['earlyBird',       '⏰ حضور مبكر',          3, 'daily',   'احضر قبل الميعاد'],
-  ['streak5',         '🔥 سلسلة 5 حصص',      20, 'once',    '5 حصص ورا بعض'],
-  ['streak10',        '⚡ سلسلة 10 حصص',     50, 'once',    '10 حصص ورا بعض'],
-  ['birthday',        '🎂 عيد الميلاد',       25, 'yearly',  'كل سنة وإنت طيب'],
-  ['referral',        '👥 دعوة صديق',        30, 'perRef',  'صاحبك يسجّل بسببك']
+  ['photoUpload',     '📷 صورة شخصية',       10, 'once',   'ارفع صورتك الشخصية أول مرة'],
+  ['profileComplete', '🎯 بروفايل كامل',     10, 'once',   'كمّل كل بياناتك'],
+  ['firstAttendance', '📸 أول حضور',          5, 'once',   'احضر أول حصة'],
+  ['perfectWeek',     '🔥 أسبوع حضور كامل', 15, 'weekly', 'حضر كل حصص الأسبوع'],
+  ['examPass',        '🏅 نجاح في امتحان',   10, 'perRef', 'نجّح امتحان'],
+  ['examFull',        '💯 درجة كاملة',       25, 'perRef', 'جيب الدرجة النهائية'],
+  ['challengeWin',    '🎮 الفوز في تحدي',     8, 'perRef', 'اكسب تحدي'],
+  ['earlyBird',       '⏰ حضور مبكر',         3, 'daily',  'احضر قبل الميعاد'],
+  ['streak5',         '🔥 سلسلة 5 حصص',     20, 'once',   '5 حصص ورا بعض'],
+  ['streak10',        '⚡ سلسلة 10 حصص',    50, 'once',   '10 حصص ورا بعض'],
+  ['birthday',        '🎂 عيد الميلاد',      25, 'yearly', 'كل سنة وإنت طيب'],
+  ['referral',        '👥 دعوة صديق',       30, 'perRef', 'صاحبك يسجّل بسببك']
 ];
-const DEFAULT_REWARDS = Object.fromEntries(REWARD_DEFS.map(([k,,, pts, mode]) => [k, { points: pts, mode, enabled: true }]));
+const DEFAULT_REWARDS = Object.fromEntries(
+  REWARD_DEFS.map(([key, label, points, mode, hint]) => [key, { points, mode, enabled: true }])
+);
 export function rewards(){
   const stored = meta().rewards || {};
-  const out = { ...DEFAULT_REWARDS };
-  for(const k of Object.keys(stored)) if(out[k]) out[k] = { ...out[k], ...stored[k] };
+  const out = {};
+  for(const [key, , points, mode] of REWARD_DEFS){
+    const s = stored[key] || {};
+    const p = Number(s.points);
+    out[key] = {
+      points: Number.isFinite(p) && p >= 0 ? p : points,
+      mode: ['once','daily','weekly','yearly','perRef'].includes(s.mode) ? s.mode : mode,
+      enabled: s.enabled !== false
+    };
+  }
   return out;
 }
 export function rewardDef(key){ return REWARD_DEFS.find(d => d[0] === key) || null; }
@@ -40,7 +51,8 @@ export function saveRewards(patch){
   const cur = rewards(), next = { ...cur };
   for(const k of Object.keys(patch)){
     if(!DEFAULT_REWARDS[k]) continue;
-    next[k] = { ...cur[k], ...patch[k], points: Math.max(0, Math.min(1000, Number(patch[k].points ?? cur[k].points) || 0)) };
+    const p = Number(patch[k].points);
+    next[k] = { ...cur[k], ...patch[k], points: Number.isFinite(p) ? Math.max(0, Math.min(1000, p)) : cur[k].points };
   }
   saveMeta({ rewards: next });
   try { auth.auditLog('rewards-update', 'platform', Object.keys(patch)); } catch {}
@@ -58,7 +70,6 @@ function scopeKey(mode, ref){
   if(mode === 'yearly') return 'y:' + d.getFullYear();
   return 'r:' + String(ref || Date.now());
 }
-/** Grant once per scope. Safe to call repeatedly — duplicates are ignored. */
 export function grantReward(studentId, key, { ref = null, by = null, silent = false } = {}){
   const rule = rewards()[key];
   if(!rule?.enabled || !(rule.points > 0)) return { granted:false, reason:'مقفولة' };
@@ -88,13 +99,13 @@ export function hasReward(studentId, key){
 }
 export function rewardLog(studentId = null, limit = 100){
   return repo.query('manualPoints', p => p.rewardKey && (!studentId || p.studentId === studentId))
-    .sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, limit);
+    .sort((a,b) => (b.at||0)-(a.at||0)).slice(0, limit);
 }
 export function manualGrant(studentIds, points, reason){
   const u = adminOnly();
   const n = Math.round(Number(points) || 0);
   if(!n) throw new Error('اكتب عدد نقاط (موجب أو سالب)');
-  if(!String(reason || '').trim()) throw new Error('اكتب السبب');
+  if(!String(reason||'').trim()) throw new Error('اكتب السبب');
   let done = 0;
   for(const sid of studentIds){
     const s = repo.get('users', sid); if(!s || s.role !== 'student') continue;
@@ -112,17 +123,16 @@ export function manualGrant(studentIds, points, reason){
   return done;
 }
 
-/* ═══════════════ AUTO REWARD WATCHER ═══════════════ */
-/** What still blocks 100% completion for this student. */
+/* ═════════ AUTO WATCHER ═════════ */
 export function profileGaps(u){
   if(!u || u.role !== 'student') return ['مش طالب'];
   const gaps = [];
-  if(String(u.name || '').trim().split(/\s+/).filter(Boolean).length < 3) gaps.push('الاسم ثلاثي');
-  if(!/^01[0125][0-9]{8}$/.test(String(u.phone || '').trim())) gaps.push('موبايلك');
-  if(!String(u.school || '').trim()) gaps.push('المدرسة');
-  if(!String(u.address || '').trim()) gaps.push('العنوان');
-  if(!String(u.parentName || '').trim()) gaps.push('اسم ولي الأمر');
-  if(!/^01[0125][0-9]{8}$/.test(String(u.parentPhone || '').trim())) gaps.push('موبايل ولي الأمر');
+  if(String(u.name||'').trim().split(/\s+/).filter(Boolean).length < 3) gaps.push('الاسم ثلاثي');
+  if(!/^01[0125][0-9]{8}$/.test(String(u.phone||'').trim())) gaps.push('موبايلك');
+  if(!String(u.school||'').trim()) gaps.push('المدرسة');
+  if(!String(u.address||'').trim()) gaps.push('العنوان');
+  if(!String(u.parentName||'').trim()) gaps.push('اسم ولي الأمر');
+  if(!/^01[0125][0-9]{8}$/.test(String(u.parentPhone||'').trim())) gaps.push('موبايل ولي الأمر');
   if(!u.grade) gaps.push('الصف');
   return gaps;
 }
@@ -130,20 +140,17 @@ export function profilePct(u){
   const total = 7;
   return Math.max(0, Math.round((total - profileGaps(u).length) * 100 / total));
 }
-/** Does this student have a real photo (local engine, external link, or legacy field)? */
 export async function hasPhoto(u){
   if(!u) return false;
-  if(String(u.photoUrl || '').trim()) return true;
+  if(String(u.photoUrl||'').trim()) return true;
   if(u.photoLocal) return true;
   try {
     const m = await import('../core/images.js');
     const kind = u.role === 'teacher' ? 'teacher' : u.role === 'student' ? 'student' : 'staff';
-    const src = await m.loadImage(kind, u.id);
-    if(src) return true;
+    if(await m.loadImage(kind, u.id)) return true;
   } catch {}
   return false;
 }
-/** Check and grant both profile rewards for one student. Returns what was granted. */
 export async function checkStudentRewards(studentId, { silent = false } = {}){
   const u = repo.get('users', studentId);
   if(!u || u.role !== 'student') return { granted: [] };
@@ -159,7 +166,6 @@ export async function checkStudentRewards(studentId, { silent = false } = {}){
   return { granted, gaps: profileGaps(u), pct: profilePct(u) };
 }
 let watchOn = false, watchTimer = 0;
-/** Listen for any profile/photo change anywhere in the app and grant automatically. */
 export function initRewardWatch(){
   if(watchOn) return;
   watchOn = true;
@@ -173,7 +179,7 @@ export function initRewardWatch(){
           try { const m = await import('../ui/components/confetti.js'); m.confetti(120); } catch {}
           try {
             const m = await import('../ui/components/toast.js');
-            const total = r.granted.reduce((s, g) => s + g.points, 0);
+            const total = r.granted.reduce((s,g) => s + g.points, 0);
             m.toast.success('🎁 ' + r.granted.map(g => g.label).join(' + ') + ' — +' + total + ' نقطة!');
           } catch {}
         }
@@ -188,7 +194,6 @@ export function initRewardWatch(){
   schedule(null);
   setTimeout(() => run(null), 1600);
 }
-/** Summary for the student rewards card. */
 export async function rewardStatus(studentId){
   const u = repo.get('users', studentId);
   const rules = rewards();
@@ -197,17 +202,17 @@ export async function rewardStatus(studentId){
   return {
     pct: profilePct(u), gaps, photo,
     items: [
-      { key:'photoUpload', label:'📷 صورة شخصية', hint:'ارفع صورتك أول مرة',
-        points: rules.photoUpload?.points || 10, enabled: rules.photoUpload?.enabled !== false,
+      { key:'photoUpload', label:'صورة شخصية', icon:'📷', hint:'ارفع صورتك أول مرة',
+        points: rules.photoUpload.points, enabled: rules.photoUpload.enabled,
         done: hasReward(studentId, 'photoUpload'), ready: photo },
-      { key:'profileComplete', label:'🎯 بروفايل كامل', hint:'كمّل كل بياناتك',
-        points: rules.profileComplete?.points || 10, enabled: rules.profileComplete?.enabled !== false,
+      { key:'profileComplete', label:'بروفايل كامل', icon:'🎯', hint:'كمّل كل بياناتك',
+        points: rules.profileComplete.points, enabled: rules.profileComplete.enabled,
         done: hasReward(studentId, 'profileComplete'), ready: gaps.length === 0 }
     ]
   };
 }
 
-/* ═══════════════ FREEZE ═══════════════ */
+/* ═════════ FREEZE ═════════ */
 const DEFAULT_FREEZE = { active:false, kind:'midterm', scope:'platform', teacherIds:[], groupIds:[], from:null, reason:'', by:null, at:null, history:[] };
 export function freeze(){ return { ...DEFAULT_FREEZE, ...(meta().freeze || {}) }; }
 export function teachers(){ return repo.query('users', u => u.role === 'teacher'); }
@@ -217,7 +222,7 @@ export function frozenGroupIds(){
   if(!f.active) return new Set();
   const all = repo.list('groups');
   if(f.scope === 'platform') return new Set(all.map(g => g.id));
-  if(f.scope === 'teacher'){ const t = new Set(f.teacherIds || []); return new Set(all.filter(g => t.has(g.teacherId)).map(g => g.id)); }
+  if(f.scope === 'teacher'){ const t = new Set(f.teacherIds||[]); return new Set(all.filter(g => t.has(g.teacherId)).map(g => g.id)); }
   return new Set(f.groupIds || []);
 }
 export function isGroupFrozen(gid){ return frozenGroupIds().has(gid); }
@@ -225,9 +230,9 @@ export function isTeacherFrozen(tid){
   const f = freeze();
   if(!f.active) return false;
   if(f.scope === 'platform') return true;
-  if(f.scope === 'teacher') return (f.teacherIds || []).includes(tid);
+  if(f.scope === 'teacher') return (f.teacherIds||[]).includes(tid);
   const gs = groupsOfTeacher(tid);
-  return gs.length > 0 && gs.every(g => (f.groupIds || []).includes(g.id));
+  return gs.length > 0 && gs.every(g => (f.groupIds||[]).includes(g.id));
 }
 export function ghostBlock(groupId){ return groupId ? isGroupFrozen(groupId) : false; }
 export function freezeSummary(){
@@ -241,8 +246,8 @@ export function setFreeze({ active, kind='midterm', scope='platform', teacherIds
   let next;
   if(active){
     const merged = scope === 'platform' ? { scope:'platform', teacherIds:[], groupIds:[] }
-      : scope === 'teacher' ? { scope: cur.scope === 'platform' ? 'platform' : 'teacher', teacherIds:[...new Set([...(cur.teacherIds||[]), ...teacherIds])], groupIds: cur.groupIds || [] }
-      : { scope: cur.scope === 'platform' ? 'platform' : (cur.scope === 'teacher' ? 'teacher' : 'groups'), teacherIds: cur.teacherIds || [], groupIds:[...new Set([...(cur.groupIds||[]), ...groupIds])] };
+      : scope === 'teacher' ? { scope: cur.scope === 'platform' ? 'platform' : 'teacher', teacherIds:[...new Set([...(cur.teacherIds||[]), ...teacherIds])], groupIds: cur.groupIds||[] }
+      : { scope: cur.scope === 'platform' ? 'platform' : (cur.scope === 'teacher' ? 'teacher' : 'groups'), teacherIds: cur.teacherIds||[], groupIds:[...new Set([...(cur.groupIds||[]), ...groupIds])] };
     next = { ...cur, active:true, kind, ...merged, from: cur.from || today(), reason: reason || cur.reason, by:u.id, at:Date.now() };
   } else next = { ...cur, active:false, by:u.id, at:Date.now() };
   saveMeta({ freeze: next });
@@ -281,14 +286,14 @@ function restartCycles(groupIds){
     const doc = repo.get('cycles', gid);
     const required = Number(g.sessionsPerMonth) || (Number(g.duration) === 120 ? 4 : 8);
     repo.set('cycles', gid, { id: gid, months: { 'cycle-01': { required, events: [] } },
-      archived: { ...(doc?.archived || {}), ['term_' + Date.now()]: doc?.months || {} },
+      archived: { ...(doc?.archived||{}), ['term_' + Date.now()]: doc?.months || {} },
       restartedAt: Date.now(), restartedBy: auth.getCurrentUser()?.id || null });
   }
   EventBus.publish('cycle:changed', { restart: groupIds.length });
 }
 export function freezeHistory(){ return freeze().history || []; }
 
-/* ═══════════════ FRESH START ═══════════════ */
+/* ═════════ FRESH START ═════════ */
 export const WIPE_GROUPS = [
   { id:'activity', label:'📸 الحضور والتشيك-إن', cols:['attendance','checkIns'], risk:'high', desc:'كل سجلات الحضور' },
   { id:'money', label:'💰 المدفوعات والتسويات', cols:['payments','legacyDue','virtualDue','settlements'], risk:'critical', desc:'كل التحصيل والديون' },
@@ -317,14 +322,14 @@ export function wipePreview(ids){
     let count = 0;
     if(g.role === 'student') count = repo.query('users', u => u.role === 'student').length;
     else if(g.role === 'staff') count = repo.query('users', u => ['teacher','assistant'].includes(u.role)).length;
-    else count = g.cols.reduce((s, c) => { try { return s + repo.list(c).length; } catch { return s; } }, 0);
+    else count = g.cols.reduce((s,c) => { try { return s + repo.list(c).length; } catch { return s; } }, 0);
     out.push({ ...g, count });
   }
   return out;
 }
 export async function freshStart(ids, { confirm } = {}){
   const u = adminOnly();
-  if(String(confirm || '').trim() !== 'امسح') throw new Error('اكتب «امسح» للتأكيد');
+  if(String(confirm||'').trim() !== 'امسح') throw new Error('اكتب «امسح» للتأكيد');
   if(!ids?.length) throw new Error('اختار حاجة واحدة على الأقل');
   try { const m = await import('./system-health.js'); m.makeBackup('fresh-start'); } catch {}
   const plan = wipePreview(ids);
@@ -336,26 +341,26 @@ export async function freshStart(ids, { confirm } = {}){
   }
   if(!ids.includes('groups')){
     for(const g of repo.list('groups')){
-      const alive = (g.studentIds || []).filter(id => repo.get('users', id));
-      if(alive.length !== (g.studentIds || []).length) repo.set('groups', g.id, { ...g, studentIds: alive, leaderId: alive.includes(g.leaderId) ? g.leaderId : null, updatedAt: Date.now() });
+      const alive = (g.studentIds||[]).filter(id => repo.get('users', id));
+      if(alive.length !== (g.studentIds||[]).length) repo.set('groups', g.id, { ...g, studentIds: alive, leaderId: alive.includes(g.leaderId) ? g.leaderId : null, updatedAt: Date.now() });
     }
   }
   const m = meta();
-  saveMeta({ freshStarts: [...(m.freshStarts || []), { at: Date.now(), by: u.id, groups: ids, removed }].slice(-10) });
+  saveMeta({ freshStarts: [...(m.freshStarts||[]), { at: Date.now(), by: u.id, groups: ids, removed }].slice(-10) });
   try { auth.auditLog('fresh-start', 'platform', { groups: ids, removed }); } catch {}
   for(const ev of ['users:changed','groups:changed','centers:changed','assignment:changed','cycle:changed','ledger:refresh','attendance:pending','points:added','store:changed','content:changed','notify:changed','settings:changed','seed:added']) EventBus.publish(ev, { fresh: true });
   return { removed, plan };
 }
 export function freshHistory(){ return meta().freshStarts || []; }
 
-/* ═══════════════ SECURITY ═══════════════ */
+/* ═════════ SECURITY ═════════ */
 export function securityAudit(){
   const users = repo.list('users');
   let mode = 'local';
   try { mode = String(repo.mode || 'local'); } catch {}
   const remote = !['local','ls','idb','indexeddb','memory'].includes(mode);
   const weak = users.filter(u => u.password && String(u.password).length < 6).length;
-  const dup = (() => { const m = new Map(); users.forEach(u => { const k = String(u.password || ''); if(!k) return; m.set(k, (m.get(k)||0)+1); }); return [...m.values()].filter(n => n > 1).reduce((s, n) => s + n, 0); })();
+  const dup = (() => { const m = new Map(); users.forEach(u => { const k = String(u.password||''); if(!k) return; m.set(k, (m.get(k)||0)+1); }); return [...m.values()].filter(n => n > 1).reduce((s,n) => s+n, 0); })();
   const noPw = users.filter(u => u.role === 'student' && !u.password).length;
   const adminCount = users.filter(u => u.role === 'admin').length;
   const rows = [

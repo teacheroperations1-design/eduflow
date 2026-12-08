@@ -1,203 +1,132 @@
-// Financial center — tooltips + glossary + donuts + capacity seats, with per-row "changed" badges
-// that persist inside the page after you open it.
+// Financial center — group filters (real / virtual / gap / stage / center / teacher / cycle).
 import { repo } from '../../core/repo.js';
 import { auth } from '../../core/auth.js';
-import { openModal, textField, selectField, textareaField, modalNote, validateRequired, esc } from '../components/modal.js';
+import { EventBus } from '../../core/bus.js';
+import { pageUrl } from '../../core/paths.js';
+import { openModal, modalNote, esc } from '../components/modal.js';
 import { toast } from '../components/toast.js';
-import { groupsInScope } from '../../domain/assignments.js';
-import * as money from '../../domain/money.js';
 import * as payments from '../../domain/payments.js';
 import * as cycles from '../../domain/cycles.js';
-import * as st from '../../domain/settlements.js';
-import { filterBarHTML, bindFilterBar, filterGroups, emptyFilters } from '../components/filters.js';
-import { countAll, reveal, bag } from '../components/motion.js';
-import * as activity from '../components/activity.js';
+import { mountGroupFilter, loadState, applyFilter, realityOf, summary } from '../components/group-filter.js';
+import { groupsInScope } from '../../domain/assignments.js';
 
-const SECTION = 'money';
-const state = { tab: 'overview', ym: '', f: emptyFilters() };
-const HUES = ['#6366f1', '#a78bfa', '#22c55e', '#f59e0b', '#3b82f6', '#f472b6', '#22d3ee', '#f97316'];
-const fmt = n => Number(n || 0).toLocaleString('en-US');
-let fx = bag();
+const num = (v,d=0) => Number.isFinite(Number(v)) ? Number(v) : d;
+const fmt = n => Number(n||0).toLocaleString('en-US');
+const state = loadState('money');
+const CSS = `
+.mp{--line:rgba(146,152,255,.2);--line2:rgba(150,164,190,.14);--txt:#f0f3ff;--txt2:#c6cfe8;--mute:#8b97ba;
+ --iris:#7c6df2;--iris2:#a78bfa;--cyan:#22d3ee;--jade:#10b981;--jade2:#34d399;--amber:#f59e0b;--amber2:#fbbf24;--rose:#ef4444;--rose2:#f87171;
+ display:flex;flex-direction:column;gap:15px;font-family:var(--font-ar,'Cairo',sans-serif);color:var(--txt)}
+.mp *{box-sizing:border-box}
+.mp ::-webkit-scrollbar{width:10px;height:10px}
+.mp ::-webkit-scrollbar-track{background:rgba(124,109,242,.08);border-radius:99px;margin:4px}
+.mp ::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--iris),var(--iris2));border-radius:99px;border:2px solid transparent;background-clip:padding-box}
+@keyframes mpIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.mp-a{animation:mpIn .42s cubic-bezier(.2,.85,.3,1) both}
+.mp-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(126px,1fr));gap:10px}
+.mp-k{background:linear-gradient(150deg,rgba(14,19,50,.88),rgba(9,13,36,.74));border:1px solid var(--line);border-radius:15px;padding:15px 12px;text-align:center;position:relative;overflow:hidden;transition:transform .2s}
+.mp-k:hover{transform:translateY(-3px)}
+.mp-k::before{content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,var(--kh,var(--iris)),var(--kh2,var(--iris2)))}
+.mp-k i{font-style:normal;font-size:19px;display:block}
+.mp-k b{display:block;font-family:'Poppins',monospace;font-size:23px;font-weight:800;color:var(--kh2,var(--iris2));margin-top:5px;line-height:1.1}
+.mp-k span{display:block;font-size:10px;color:var(--mute);font-weight:700;margin-top:4px}
+.mp-tbl{border:1px solid var(--line);border-radius:15px;overflow:auto;max-height:60vh;background:rgba(4,6,26,.5);scrollbar-width:thin;scrollbar-color:var(--iris) rgba(124,109,242,.08)}
+.mp-tbl table{width:100%;border-collapse:collapse;font-size:12px;min-width:820px}
+.mp-tbl th{background:linear-gradient(180deg,rgba(124,109,242,.22),rgba(124,109,242,.09));padding:11px 10px;text-align:start;font-size:10px;font-weight:800;position:sticky;top:0;z-index:2;white-space:nowrap}
+.mp-tbl td{padding:10px;border-top:1px solid var(--line2)}
+.mp-tbl tbody tr:hover td{background:rgba(124,109,242,.06)}
+.mp-tbl tr.gap td{background:rgba(245,158,11,.05)}
+.mp-tbl tr.empty td{opacity:.6}
+.mp-pill{font-size:9.5px;font-weight:800;padding:3px 9px;border-radius:99px;background:rgba(124,109,242,.16);color:var(--iris2);white-space:nowrap}
+.mp-pill.jade{background:rgba(16,185,129,.16);color:var(--jade2)}
+.mp-pill.amber{background:rgba(245,158,11,.16);color:var(--amber2)}
+.mp-pill.rose{background:rgba(239,68,68,.16);color:var(--rose2)}
+.mp-pill.mute{background:rgba(150,164,190,.14);color:var(--mute)}
+.mp-b{display:inline-flex;align-items:center;gap:5px;padding:7px 11px;border-radius:9px;border:none;background:linear-gradient(135deg,var(--iris),#5b4fd6);color:#fff;font-family:inherit;font-size:10.5px;font-weight:800;cursor:pointer;text-decoration:none!important;transition:.16s;white-space:nowrap}
+.mp-b:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(92,79,214,.36)}
+.mp-b.gh{background:rgba(9,13,36,.7);border:1px solid var(--line2);color:var(--txt2)}
+.mp-b.jade{background:linear-gradient(135deg,var(--jade2),#059669)}
+.mp-note{border-radius:12px;padding:11px 14px;font-size:11.5px;line-height:1.85;background:rgba(59,130,246,.08);border:1px solid rgba(59,130,246,.26);color:var(--txt2)}
+.mp-note b{color:var(--iris2)}
+.mp-note.amber{background:rgba(245,158,11,.09);border-color:rgba(251,191,36,.3)}
+.mp-empty{text-align:center;padding:34px;color:var(--mute);font-size:13px}
+.mp-empty i{font-style:normal;font-size:36px;display:block;margin-bottom:9px}
+.mp-acts{display:flex;gap:8px;flex-wrap:wrap}
+@media (max-width:900px){.mp-tbl{max-height:none}}
+`;
+function css(){ if(document.getElementById('mpCss')) return; const s=document.createElement('style'); s.id='mpCss'; s.textContent=CSS; document.head.appendChild(s); }
 
-const TIPS = {
-  collected: 'الفلوس اللي اتحصّلت فعلاً في الفترة (مسجلين + غير مسجلين).',
-  expected: 'المستهدف = العدد المتوقع (الإجمالي) × الشهرية. رقم تخطيطي للمالية.',
-  gap: 'الفجوة = المستهدف − المحصّل. اللي لسه ماجتش من خطة الشهر.',
-  arrears: 'المتأخرات = المتبقي على الطلاب في دورات خلصت أو عدّت.',
-  share: 'حق السناتر = المحصّل × (حق السنتر ÷ الشهرية). من اللي اتحصّل فعلاً.',
-  net: 'صافي الأساتذة = المحصّل − حق السناتر.',
-  expectedShare: 'حق السنتر لو كل المقاعد المتوقعة دفعت.',
-  expectedNet: 'صافي الأستاذ لو كل المقاعد المتوقعة دفعت.',
-  balance: 'رصيد الخزينة = المحصّل − حق السناتر − المصروفات.',
-  projected: 'الخزينة المتوقعة = المستهدف − حق السنتر المتوقع − المصروفات.',
-  fill: 'الإشغال = المسجلين ÷ العدد المتوقع.',
-  seats: 'مقاعد غير مسجلة = المتوقع − المسجلين. بتتقل تلقائي لما تضم طالب.',
-  lost: 'الإيراد الضائع = المقاعد غير المسجلة × الشهرية (لو مفيش تحصيل منها).',
-  potential: 'إيراد المسجلين = عددهم × الشهرية.',
-  unreg: 'غير المسجلين: ناس حقيقية بتدفع في السنتر بس مش على المنصة — بيتسجلوا عدد ومبلغ.'
-};
-const tip = (label, key) => `<span class="fn-lbl" data-tip="${esc(TIPS[key] || '')}">${label}<i>ⓘ</i></span>`;
-function csv(name, rows){
-  const body = '\uFEFF' + rows.map(r => r.map(c => '"' + String(c ?? '').replace(/"/g, '""') + '"').join(',')).join('\n');
-  const url = URL.createObjectURL(new Blob([body], { type: 'text/csv;charset=utf-8' }));
-  const a = document.createElement('a'); a.href = url; a.download = name; a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1200); toast.success('اتنزّل ⬇️');
-}
 export async function mountMoneyPage(el, opts = {}){
-  fx.dispose(); fx = bag(); activity.ensureCss();
-  const groups = filterGroups(groupsInScope(auth.getCurrentUser()), state.f);
-  if(!state.ym) state.ym = money.nowYM();
-  const tabs = [['overview', '📊 نظرة عامة'], ['capacity', '🎯 الطاقة'], ['treasury', '🏦 الخزينة'], ['groups', '🗂️ المجموعات'], ['expenses', '🧾 مصروفات'], ['fees', '💵 رسوم'], ['glossary', '📖 قاموس']];
-  el.innerHTML = `
-    <div class="pg-head"><div><h2>💰 المركز المالي</h2><p class="pg-sub">مرّر على أي رقم فيه ⓘ تفهم معناه · العلامة الحمرا = اتغيّر من آخر زيارة</p></div>
-      <div class="hub-actions"><a class="btn btn-primary btn-sm" href="#settlement">🤝 التسوية</a><a class="btn btn-ghost btn-sm" href="#ledger">📒 الدفتر</a></div></div>
-    ${filterBarHTML(state.f, { placeholder: '🔎 مجموعة…' })}
-    <div class="bd-bar"><div class="tabs">${tabs.map(([t, l]) => `<button class="tab ${state.tab === t ? 'active' : ''}" data-tab="${t}">${l}</button>`).join('')}</div>
-      <input type="month" class="input bd-date" id="fnYm" value="${state.ym}">
-      <button class="btn btn-ghost btn-sm" data-csv>⬇️ CSV</button><button class="btn btn-ghost btn-sm" data-print>🖨️</button></div>
-    <div id="fnBody"></div>`;
-  bindFilterBar(el, state.f, () => mountMoneyPage(el, opts));
-  const rerender = () => mountMoneyPage(el, opts);
-  el.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { state.tab = b.dataset.tab; rerender(); });
-  el.querySelector('#fnYm').onchange = e => { state.ym = e.target.value; rerender(); };
-  el.querySelector('[data-print]').onclick = () => window.print();
-  const body = el.querySelector('#fnBody');
-  const rows = money.perGroup(groups, state.ym);
-  el.querySelector('[data-csv]').onclick = () => csv('eduflow-finance-' + state.ym + '.csv',
-    [['المجموعة', 'الدورة', 'متوقع', 'مسجلين', 'غير مسجلين', 'إشغال%', 'الشهرية', 'مستهدف', 'محصّل', 'فجوة', 'حق سنتر', 'صافي', 'متأخرات'],
-     ...rows.map(r => [r.name, r.cycle, r.expectedStudents, r.actualStudents, r.unregistered ?? Math.max(0, r.expectedStudents - r.actualStudents), r.fillRate, r.fee, r.expected, r.collected, r.gap, r.share, r.net, r.arrears])]);
-  if(state.tab === 'overview') renderOverview(body, groups, rows);
-  else if(state.tab === 'capacity') renderCapacity(body, rows, rerender);
-  else if(state.tab === 'treasury') renderTreasury(body, groups, rerender);
-  else if(state.tab === 'groups') body.innerHTML = rowsTable(rows);
-  else if(state.tab === 'expenses') renderExpenses(body, groups, rerender);
-  else if(state.tab === 'fees') renderFees(body, groups, rerender);
-  else renderGlossary(body);
-  fx.add(countAll(body)); fx.add(reveal(body));
-  document.addEventListener('ef:section-change', () => fx.dispose(), { once: true });
+  css();
+  const me = opts.user || auth.getCurrentUser();
+  el.innerHTML = `<div class="mp">
+    <div class="pg-head"><div><h2>💰 المركز المالي</h2><p class="pg-sub">فلتر المجموعات: واقعي · افتراضي · ناقص · مرحلة · سنتر · أستاذ</p></div>
+      <div class="hub-row-actions"><button class="mp-b gh" data-csv>⬇️ CSV</button><a class="mp-b gh" href="#settlement">🤝 التسوية</a><a class="mp-b gh" href="#ledger">📒 الدفتر</a></div></div>
+    <div id="mpFilter"></div>
+    <div id="mpBody"></div></div>`;
+  const body = el.querySelector('#mpBody');
+  const render = groups => paintBody(body, groups, me, () => mountMoneyPage(el, opts));
+  const draw = () => mountGroupFilter(el.querySelector('#mpFilter'), { screen:'money', state, user:me, onChange:render });
+  draw();
+  render(applyFilter(groupsInScope(me), state));
+  el.querySelector('[data-csv]').onclick = () => exportCSV(applyFilter(groupsInScope(me), state));
 }
-function renderOverview(body, groups, rows){
-  const ov = money.overview(groups, state.ym);
-  const t = money.treasury(groups, state.ym);
-  const series = money.monthlySeries(groups, 6);
-  const max = Math.max(1, ...series.map(s => Math.max(s.total, s.expected)));
-  const centers = [...new Set(groups.map(g => g.center).filter(Boolean))];
-  const debts = centers.map(c => ({ c, debt: st.carriedDebt(c) })).filter(x => x.debt > 0);
-  body.innerHTML = `
-    <div class="fn-plan" data-reveal>
-      <div class="fn-plan-head"><b>🎯 خطة الشهر</b><span class="chip info num">${ov.expectedStudents} مقعد إجمالي</span></div>
-      <div class="fn-plan-grid">
-        <div class="hi">${tip('الإيراد المتوقع', 'expected')}<b class="num" data-count="${ov.expected}">0</b><small>متوقع × الشهرية</small></div>
-        <div>${tip('حق السنتر المتوقع', 'expectedShare')}<b class="num" data-count="${ov.expectedShare}">0</b><small>ج</small></div>
-        <div class="ok">${tip('الصافي المتوقع', 'expectedNet')}<b class="num" data-count="${ov.expectedNet}">0</b><small>ج</small></div>
-        <div>${tip('إيراد المسجلين', 'potential')}<b class="num" data-count="${ov.potential}">0</b><small>فعلي × الشهرية</small></div>
-      </div>
-      <div class="fn-plan-bar"><i style="width:${Math.min(100, ov.collectRate)}%"></i><span class="num">${ov.collectRate}% من المستهدف</span></div>
+function metrics(g){
+  const key = cycles.openRangeOf(g).key;
+  const ids = g.studentIds || [];
+  let fee = 0, paid = 0, due = 0, arrears = 0;
+  for(const sid of ids){
+    const s = repo.get('users', sid); if(!s) continue;
+    const rows = payments.dueMonths(sid, g);
+    const cur = rows.find(r => r.month === key);
+    if(cur){ fee += num(cur.fee); paid += num(cur.paid); due += num(cur.rem); }
+    arrears += rows.filter(r => r.month !== key).reduce((x,r) => x + num(r.rem), 0);
+  }
+  const r = realityOf(g);
+  const virtualFee = r.virtual * num(g.monthlyFee);
+  return { key, fee, paid, due, arrears, virtualFee, ...r,
+    potential: fee + virtualFee, pct: fee > 0 ? Math.round(paid*100/fee) : 0 };
+}
+function paintBody(body, groups, me, re){
+  const rows = groups.map(g => ({ g, m: metrics(g) }));
+  const T = rows.reduce((a,{m}) => ({ fee:a.fee+m.fee, paid:a.paid+m.paid, due:a.due+m.due, arrears:a.arrears+m.arrears, virtualFee:a.virtualFee+m.virtualFee, real:a.real+m.real, expected:a.expected+m.expected }), { fee:0,paid:0,due:0,arrears:0,virtualFee:0,real:0,expected:0 });
+  body.innerHTML = `<div class="mp">
+    <div class="mp-kpis">
+      ${[['💵',fmt(T.fee),'مستهدف واقعي','--kh:#7c6df2;--kh2:#a78bfa'],
+         ['✅',fmt(T.paid),'محصّل','--kh:#10b981;--kh2:#34d399'],
+         ['⏳',fmt(T.due),'متبقي الدورة','--kh:#f59e0b;--kh2:#fbbf24'],
+         ['⚠️',fmt(T.arrears),'متأخرات','--kh:#ef4444;--kh2:#f87171'],
+         ['🔮',fmt(T.virtualFee),'إيراد افتراضي','--kh:#22d3ee;--kh2:#67e8f9'],
+         ['📈',fmt(T.fee+T.virtualFee),'الإجمالي المتوقع','--kh:#ec4899;--kh2:#f9a8d4']]
+        .map(([i,v,l,st],k)=>`<div class="mp-k mp-a" style="${st};animation-delay:${k*45}ms"><i>${i}</i><b>${v}</b><span>${l}</span></div>`).join('')}
     </div>
-    ${debts.length ? `<div class="fn-debt" data-reveal><b>⚠️ ديون على السناتر:</b> ${debts.map(d => `<span class="chip warn num">${esc(d.c)}: ${fmt(d.debt)} ج</span>`).join('')}<a class="btn btn-ghost btn-sm" href="#settlement">سجّل سداد ↗</a></div>` : ''}
-    <div class="kpi-grid">
-      <div class="kpi" data-reveal><span class="ico">💰</span><div class="v num" data-count="${ov.collected}">0</div><div class="l">${tip('محصّل الشهر', 'collected')}</div></div>
-      <div class="kpi" data-reveal><span class="ico">🎯</span><div class="v num" data-count="${ov.expected}">0</div><div class="l">${tip('المستهدف', 'expected')}</div></div>
-      <div class="kpi ${ov.gap ? 'is-warn' : 'is-ok'}" data-reveal><span class="ico">${ov.gap ? '📉' : '✅'}</span><div class="v num" data-count="${ov.gap}">0</div><div class="l">${tip('الفجوة', 'gap')}</div></div>
-      <div class="kpi" data-reveal><span class="ico">⚠️</span><div class="v num" data-count="${ov.arrears}">0</div><div class="l">${tip('متأخرات', 'arrears')}</div></div>
-      <div class="kpi" data-reveal><span class="ico">🏢</span><div class="v num" data-count="${ov.share}">0</div><div class="l">${tip('حق السناتر', 'share')}</div></div>
-      <div class="kpi" data-reveal><span class="ico">🧑‍🏫</span><div class="v num" data-count="${ov.net}">0</div><div class="l">${tip('صافي الأساتذة', 'net')}</div></div>
-    </div>
-    <div class="grid-2 rp-2">
-      <div class="card" data-reveal><div class="card-title">📈 المحصّل مقابل المستهدف</div>
-        <div class="fn-chart2">${series.map((s, i) => `<div class="fn-bar2" data-tip="${esc(s.ym)}: ${fmt(s.total)} / ${fmt(s.expected)}">
-          <div class="fn-stack"><i class="exp" style="height:${Math.max(3, s.expected * 100 / max)}%"></i><i class="got" style="height:${Math.max(3, s.total * 100 / max)}%;background:linear-gradient(180deg,${HUES[i % HUES.length]},${HUES[i % HUES.length]}66)"></i></div>
-          <b class="num">${s.total >= 1000 ? (s.total / 1000).toFixed(1) + 'k' : s.total}</b><span>${esc(s.label)}</span></div>`).join('')}</div>
-        <div class="fn-legend"><span><i class="got"></i>محصّل</span><span><i class="exp"></i>مستهدف</span></div></div>
-      <div class="card" data-reveal><div class="card-title">🍩 النسب</div>
-        <div class="fn-donutwrap">
-          <div class="fn-donut" style="--p:${Math.min(100, ov.collectRate)};--c:${ov.collectRate >= 80 ? '#22c55e' : ov.collectRate >= 50 ? '#f59e0b' : '#ef4444'}"><b class="num">${ov.collectRate}%</b><small>تحصيل</small></div>
-          <div class="fn-donut" style="--p:${ov.fillRate};--c:#6366f1"><b class="num">${ov.fillRate}%</b><small>إشغال</small></div>
-        </div>
-        <div class="hub-line"><span>${tip('محصّل', 'collected')}</span><b class="num">${fmt(ov.collected)} ج</b></div>
-        <div class="hub-line"><span>${tip('فجوة', 'gap')}</span><b class="num ${ov.gap ? 'ld-rem' : 'ah-net'}">${fmt(ov.gap)} ج</b></div>
-        <div class="hub-line"><span>${tip('مقاعد غير مسجلة', 'seats')}</span><b class="num">${ov.seatsLeft}</b></div>
-        <div class="hub-line"><span>${tip('رصيد الخزينة', 'balance')}</span><b class="num">${fmt(t.balance)} ج</b></div></div>
-    </div>
-    <div class="section-title">🗂️ أداء المجموعات</div>${rowsTable(rows)}`;
+    ${T.virtualFee?`<div class="mp-note amber">🔮 <b>${fmt(T.virtualFee)} ج</b> إيراد افتراضي من <b>${Math.max(0,T.expected-T.real)}</b> مقعد لسه مش مسجّل. ده تقدير مش محصّل.</div>`:''}
+    ${rows.length?`<div class="mp-tbl"><table><thead><tr>
+      <th>المجموعة</th><th>الصف</th><th>السنتر</th><th>واقعي</th><th>متوقع</th><th>افتراضي</th><th>الشهرية</th><th>مستهدف</th><th>محصّل</th><th>متبقي</th><th>متأخرات</th><th>%</th><th></th>
+    </tr></thead><tbody>${rows.map(({g,m}) => `<tr class="${m.isEmpty?'empty':m.hasGap?'gap':''}">
+      <td><b>${esc(g.name)}</b></td>
+      <td>${esc(g.grade||'—')}</td>
+      <td>${esc(g.center||'—')}</td>
+      <td style="font-family:'Poppins';color:${m.real?'#34d399':'#8b97ba'}">${m.real}</td>
+      <td style="font-family:'Poppins'">${m.expected||'—'}</td>
+      <td style="font-family:'Poppins';color:${m.virtual?'#fbbf24':'#8b97ba'}">${m.virtual||'—'}</td>
+      <td style="font-family:'Poppins'">${fmt(num(g.monthlyFee))}</td>
+      <td style="font-family:'Poppins'">${fmt(m.fee)}</td>
+      <td style="font-family:'Poppins';color:#34d399">${fmt(m.paid)}</td>
+      <td style="font-family:'Poppins';color:${m.due?'#fbbf24':'#34d399'}">${fmt(m.due)}</td>
+      <td style="font-family:'Poppins';color:${m.arrears?'#f87171':'#8b97ba'}">${fmt(m.arrears)}</td>
+      <td><span class="mp-pill ${m.pct>=100?'jade':m.pct>=50?'amber':'rose'}">${m.pct}%</span></td>
+      <td><a class="mp-b gh" href="#ledger" data-g="${esc(g.id)}">📒</a></td></tr>`).join('')}</tbody></table></div>`
+      :'<div class="mp-tbl"><div class="mp-empty"><i>🔎</i>مفيش مجموعات بالفلاتر دي</div></div>'}
+  </div>`;
 }
-function rowsTable(rows){
-  if(!rows.length) return '<div class="card empty"><span class="ico">🗂️</span>مفيش مجموعات بالفلاتر دي.</div>';
-  return `<div class="table-wrap" data-reveal><table><thead><tr><th>المجموعة</th><th>متوقع/مسجلين</th><th>غير مسجلين</th><th>إشغال</th><th>مستهدف</th><th>محصّل</th><th>فجوة</th><th>صافي</th></tr></thead>
-    <tbody>${rows.map((r, i) => {
-      const g = repo.get('groups', r.id);
-      const changed = activity.isChanged(SECTION, g);
-      const unreg = Math.max(0, (r.expectedStudents || 0) - (r.actualStudents ?? r.students ?? 0));
-      return `<tr class="${changed ? 'ac-row' : ''}"><td data-th="المجموعة"><b>${esc(r.name)}</b>${activity.badge(SECTION, g)}<div class="hub-muted num">${r.cycle} · ${fmt(r.fee)} ج</div></td>
-        <td data-th="متوقع/مسجلين"><b class="num">${r.expectedStudents}</b> / <span class="num">${r.actualStudents ?? r.students}</span></td>
-        <td data-th="غير مسجلين"><span class="chip info num">${unreg}</span></td>
-        <td data-th="إشغال"><div class="at-pct"><div class="progress"><i style="width:${Math.min(100, r.fillRate)}%;background:${HUES[i % HUES.length]}"></i></div><b class="num">${r.fillRate}%</b></div></td>
-        <td data-th="مستهدف" class="num">${fmt(r.expected)}</td><td data-th="محصّل" class="num">${fmt(r.collected)}</td>
-        <td data-th="فجوة"><b class="num ${r.gap ? 'ld-rem' : 'ah-net'}">${fmt(r.gap)}</b></td><td data-th="صافي" class="num ah-net">${fmt(r.net)}</td></tr>`;
-    }).join('')}</tbody></table></div>`;
+function exportCSV(groups){
+  const head = ['المجموعة','الصف','السنتر','الأستاذ','مسجّل واقعي','متوقع','افتراضي','الشهرية','مستهدف','محصّل','متبقي','متأخرات','إيراد افتراضي','نسبة السداد'];
+  const body = groups.map(g => { const m = metrics(g);
+    return [g.name, g.grade||'', g.center||'', repo.get('users',g.teacherId)?.name||'', m.real, m.expected, m.virtual, num(g.monthlyFee), m.fee, m.paid, m.due, m.arrears, m.virtualFee, m.pct+'%']; });
+  const csv = '\uFEFF'+[head,...body].map(r=>r.map(c=>'"'+String(c??'').replace(/"/g,'""')+'"').join(',')).join('\n');
+  const u = URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  const a = document.createElement('a'); a.href=u; a.download='eduflow-finance-'+new Date().toISOString().slice(0,10)+'.csv'; a.click();
+  setTimeout(()=>URL.revokeObjectURL(u),1400); toast.success('اتنزّل '+groups.length+' مجموعة ⬇️');
 }
-function renderCapacity(body, rows, rerender){
-  const totals = rows.reduce((a, r) => { const un = Math.max(0, (r.expectedStudents || 0) - (r.actualStudents ?? 0)); return { exp: a.exp + (r.expectedStudents || 0), act: a.act + (r.actualStudents ?? 0), un: a.un + un, money: a.money + un * r.fee }; }, { exp: 0, act: 0, un: 0, money: 0 });
-  body.innerHTML = modalNote('العدد المتوقع = إجمالي طلاب المجموعة. غير المسجلين = المتوقع − المسجلين، وبيقل تلقائي لما تضم طالب. لو المسجلين زادوا عن المتوقع، المتوقع بيرتفع لوحده.') +
-    `<div class="kpi-grid">
-      <div class="kpi" data-reveal><span class="ico">🎯</span><div class="v num" data-count="${totals.exp}">0</div><div class="l">${tip('إجمالي متوقع', 'expected')}</div></div>
-      <div class="kpi" data-reveal><span class="ico">🧑‍🎓</span><div class="v num" data-count="${totals.act}">0</div><div class="l">مسجلين</div></div>
-      <div class="kpi" data-reveal><span class="ico">👥</span><div class="v num" data-count="${totals.un}">0</div><div class="l">${tip('غير مسجلين', 'unreg')}</div></div>
-      <div class="kpi is-warn" data-reveal><span class="ico">💸</span><div class="v num" data-count="${totals.money}">0</div><div class="l">${tip('إيراد غير محصّل', 'lost')}</div></div>
-    </div>
-    <div class="fn-cap">${rows.map(r => { const un = Math.max(0, (r.expectedStudents || 0) - (r.actualStudents ?? 0)); const g = repo.get('groups', r.id);
-      return `<div class="card fn-capcard ${activity.isChanged(SECTION, g) ? 'ac-card' : ''}" data-reveal>
-        <div class="hub-ghead"><b>${esc(r.name)}</b>${activity.badge(SECTION, g)}<span class="chip ${r.fillRate >= 100 ? 'ok' : r.fillRate >= 70 ? 'info' : 'warn'} num">إشغال ${r.fillRate}%</span></div>
-        <div class="hub-muted">${esc(r.group?.center || '')} · ${esc(r.group?.grade || '')} · الشهرية <span class="num">${fmt(r.fee)}</span> ج</div>
-        <div class="fn-seats">${Array.from({ length: Math.min(40, r.expectedStudents || 0) }, (_, i) => `<i class="${i < (r.actualStudents ?? 0) ? 'on' : ''}"></i>`).join('')}${(r.expectedStudents || 0) > 40 ? `<span class="hub-muted num">+${r.expectedStudents - 40}</span>` : ''}</div>
-        <div class="fn-capgrid">
-          <div><span>متوقع</span><b class="num">${r.expectedStudents}</b></div><div><span>مسجلين</span><b class="num">${r.actualStudents ?? 0}</b></div><div><span>غير مسجلين</span><b class="num">${un}</b></div>
-          <div><span>مستهدف</span><b class="num">${fmt(r.expected)}</b></div><div><span>محصّل</span><b class="num">${fmt(r.collected)}</b></div><div class="${r.gap ? 'warn' : 'ok'}"><span>فجوة</span><b class="num">${fmt(r.gap)}</b></div>
-        </div>
-        <div class="hub-row-actions"><button class="btn btn-primary btn-sm" data-set-exp="${esc(r.id)}">🎯 العدد المتوقع</button><a class="btn btn-ghost btn-sm" href="#settlement">🤝 تسوية</a><a class="btn btn-ghost btn-sm" href="#students">🧑‍🎓 ضمّ</a></div></div>`;
-    }).join('') || '<div class="card empty">مفيش مجموعات</div>'}</div>`;
-  body.querySelectorAll('[data-set-exp]').forEach(b => b.onclick = () => {
-    const r = rows.find(x => x.id === b.dataset.setExp);
-    openModal({ title: '🎯 العدد المتوقع — ' + r.name, bodyHtml: modalNote(`المسجلين <b class="num">${r.actualStudents ?? 0}</b>. المتوقع لازم يكون ≥ المسجلين. الشهرية <b class="num">${fmt(r.fee)}</b> ج.`) + textField('العدد المتوقع (الإجمالي)', 'count', 'number', r.expectedStudents, true), submitLabel: 'حفظ',
-      onSubmit: (d, close, R) => { if(!validateRequired(R)) return; money.setExpectedStudents(r.id, Number(d.count)); close(true); toast.success('اتحدّث 🎯'); rerender(); } });
-  });
-}
-function renderTreasury(body, groups, rerender){
-  const t = money.treasury(groups, state.ym);
-  const exp = money.listExpenses(state.ym, groups);
-  body.innerHTML = `
-    <div class="fn-treasury">
-      <div class="fn-tcard in" data-reveal><span>${tip('المحصّل', 'collected')}</span><b class="num" data-count="${t.collected}">0</b></div>
-      <div class="fn-tcard out" data-reveal><span>${tip('حق السناتر', 'share')}</span><b class="num">− <span data-count="${t.share}">0</span></b></div>
-      <div class="fn-tcard out" data-reveal><span>مصروفات</span><b class="num">− <span data-count="${t.expenses}">0</span></b></div>
-      <div class="fn-tcard bal ${t.balance < 0 ? 'neg' : ''}" data-reveal><span>${tip('الرصيد', 'balance')}</span><b class="num" data-count="${t.balance}">0</b></div>
-    </div>
-    <div class="card" style="margin-top:16px" data-reveal><div class="card-title">🧾 مصروفات الشهر <button class="btn btn-primary btn-sm" data-add-exp style="margin-inline-start:auto">➕</button></div>
-      ${exp.length ? exp.map(e => `<div class="hub-line"><span><b>${esc(e.text)}</b><div class="hub-muted"><span class="num">${esc(e.date)}</span>${e.groupName ? ' · ' + esc(e.groupName) : ' · عام'}</div></span><span><b class="num ld-rem">${fmt(e.amount)} ج</b> <button class="btn btn-danger btn-sm" data-del-exp="${esc(e.id)}">✕</button></span></div>`).join('') : '<div class="empty">🧾 مفيش</div>'}</div>`;
-  body.querySelector('[data-add-exp]').onclick = () => openModal({ title: '🧾 مصروف', bodyHtml: textField('الاسم', 'title', 'text', '', true) + textField('المبلغ', 'amount', 'number', '', true) + textField('التاريخ', 'date', 'date', cycles.isoToday()) + selectField('مجموعة', 'groupId', [{ value: '', label: '— عام —' }, ...groups.map(g => ({ value: g.id, label: g.name }))], '') + textareaField('ملاحظة', 'note', '', 2), submitLabel: 'تسجيل',
-    onSubmit: (d, close, R) => { if(!validateRequired(R)) return; money.addExpense({ title: d.title, amount: Number(d.amount), date: d.date, note: d.note, groupId: d.groupId || null }); close(true); toast.success('اتسجّل 🧾'); rerender(); } });
-  body.querySelectorAll('[data-del-exp]').forEach(b => b.onclick = () => openModal({ title: 'حذف', bodyHtml: modalNote('الرصيد هيزيد.'), submitLabel: 'حذف', onSubmit: (d, close) => { money.removeExpense(b.dataset.delExp); close(true); rerender(); } }));
-}
-function renderExpenses(body, groups, rerender){
-  const all = money.listExpenses(null, groups).slice(0, 80);
-  body.innerHTML = `<div class="card" data-reveal><div class="card-title">🧾 كل المصروفات <span class="chip num">${fmt(all.reduce((s, e) => s + Number(e.amount || 0), 0))} ج</span></div>
-    ${all.length ? all.map(e => `<div class="hub-line"><span><b>${esc(e.text)}</b><div class="hub-muted"><span class="num">${esc(e.date)}</span> · ${esc(e.groupName || 'عام')}</div></span><b class="num">${fmt(e.amount)} ج</b></div>`).join('') : '<div class="empty">🧾 مفيش</div>'}</div>`;
-}
-function renderFees(body, groups, rerender){
-  body.innerHTML = `<div class="table-wrap" data-reveal><table><thead><tr><th>المجموعة</th><th>السنتر</th><th>سعر الطالب</th><th>حق السنتر</th><th>حق الأستاذ</th><th>متوقع</th><th>مستهدف</th></tr></thead>
-    <tbody>${groups.map(g => { const fee = payments.feeOf(g), cs = Number(g.centerShare) || 0, exp = Number(g.expectedStudents || 0);
-      return `<tr><td data-th="المجموعة"><b>${esc(g.name)}</b>${activity.badge(SECTION, g)}</td><td data-th="السنتر">${esc(g.center || '')}</td>
-        <td data-th="الطالب" class="num">${fmt(fee)}</td><td data-th="السنتر" class="num">${fmt(cs)}</td>
-        <td data-th="الأستاذ" class="num ah-net">${fmt(Math.max(0, fee - cs))}</td><td data-th="متوقع" class="num">${exp}</td><td data-th="مستهدف" class="num">${fmt(exp * fee)}</td></tr>`; }).join('')}</tbody></table></div>`;
-}
-function renderGlossary(body){
-  const items = [['المحصّل', 'collected'], ['المستهدف', 'expected'], ['الفجوة', 'gap'], ['المتأخرات', 'arrears'], ['حق السناتر', 'share'], ['صافي الأساتذة', 'net'], ['الإشغال', 'fill'], ['غير المسجلين', 'unreg'], ['مقاعد غير مسجلة', 'seats'], ['الرصيد', 'balance']];
-  body.innerHTML = `<div class="fn-gloss">${items.map(([l, k], i) => `<div class="fn-glosscard" data-reveal style="--i:${i}"><b>${l}</b><p>${TIPS[k]}</p></div>`).join('')}</div>
-    <div class="card" data-reveal style="margin-top:14px"><div class="card-title">🧮 المعادلات</div>
-      <div class="fn-eq">غير المسجلين = العدد المتوقع − المسجلين</div>
-      <div class="fn-eq">المستهدف = العدد المتوقع × سعر الطالب</div>
-      <div class="fn-eq">حق السنتر = المحصّل فعلاً × (حق السنتر ÷ سعر الطالب)</div>
-      <div class="fn-eq">حق الأستاذ = المحصّل − حق السنتر</div>
-      <div class="fn-eq">المطلوب من السنتر = حق الأستاذ + دين مرحّل</div>
-      <div class="fn-eq">الفجوة = المستهدف − المحصّل</div></div>`;
-}
+export default mountMoneyPage;

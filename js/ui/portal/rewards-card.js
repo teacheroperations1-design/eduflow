@@ -1,190 +1,147 @@
-// Student rewards card — shows the two profile bonuses, what's missing, and one-tap actions.
+// Floating profile nudge — the ✕ now hides it COMPLETELY (no mini FAB left behind).
+// It stays hidden until the student opens settings or a reward is actually earned.
 import { repo } from '../../core/repo.js';
 import { auth } from '../../core/auth.js';
 import { EventBus } from '../../core/bus.js';
-import { toast } from '../components/toast.js';
-import { confetti } from '../components/confetti.js';
+import { esc } from '../components/modal.js';
 import { openPhotoManager } from '../components/people.js';
 import * as ctl from '../../domain/admin-controls.js';
-import { personImage, initialAvatar } from '../../core/images.js';
+import { personImage } from '../../core/images.js';
+
+const HIDE_KEY = 'eduflow_nudge_dismissed';
+const readHidden = () => { try { return localStorage.getItem(HIDE_KEY) === '1'; } catch { return false; } };
+const setHidden = v => { try { v ? localStorage.setItem(HIDE_KEY,'1') : localStorage.removeItem(HIDE_KEY); } catch {} };
 
 const CSS = `
-.rw{--ink:#05061a;--pane:#0e1332;--line:rgba(146,152,255,.2);--line2:rgba(150,164,190,.14);
- --txt:#f0f3ff;--txt2:#c6cfe8;--mute:#8b97ba;--dim:#606d92;
- --iris:#7c6df2;--iris2:#a78bfa;--cyan:#22d3ee;--magenta:#ec4899;
- --jade:#10b981;--jade2:#34d399;--amber:#f59e0b;--amber2:#fbbf24;--rose:#ef4444;--rose2:#f87171;
- position:relative;overflow:hidden;border-radius:22px;padding:22px;
- background:linear-gradient(152deg,rgba(16,22,65,.94),rgba(8,11,38,.9));
- border:1px solid var(--line);box-shadow:0 22px 58px rgba(2,4,18,.5);
- font-family:var(--font-ar,'Cairo',sans-serif);color:var(--txt)}
-.rw *{box-sizing:border-box}
-.rw::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;
- background:linear-gradient(90deg,var(--amber),var(--magenta) 46%,var(--iris2));pointer-events:none}
-.rw::after{content:"";position:absolute;width:230px;height:230px;top:-130px;inset-inline-end:-70px;border-radius:50%;
- background:radial-gradient(circle,rgba(251,191,36,.3),transparent 68%);filter:blur(30px);pointer-events:none}
-@keyframes rwIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
-@keyframes rwShine{0%{background-position:-180% 0}100%{background-position:180% 0}}
-@keyframes rwPop{0%{transform:scale(.8);opacity:0}62%{transform:scale(1.06)}100%{transform:scale(1);opacity:1}}
-@keyframes rwBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
-.rw-head{position:relative;z-index:1;display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}
-.rw-coin{width:52px;height:52px;border-radius:17px;display:grid;place-items:center;font-size:25px;flex:none;
- background:linear-gradient(142deg,var(--amber2),#d97706);box-shadow:0 10px 26px rgba(217,119,6,.42);
- animation:rwBounce 3.4s ease-in-out infinite}
-.rw-ht{flex:1;min-width:160px}
-.rw-ht b{display:block;font-size:17px;font-weight:900;letter-spacing:-.2px;line-height:1.3}
-.rw-ht small{display:block;font-size:11.5px;color:var(--mute);margin-top:3px;line-height:1.6}
-.rw-total{font-family:var(--font-en,'Poppins',monospace);font-size:15px;font-weight:800;padding:8px 15px;border-radius:99px;
- background:rgba(251,191,36,.16);border:1px solid rgba(251,191,36,.42);color:var(--amber2);white-space:nowrap;flex:none}
-.rw-prog{position:relative;z-index:1;margin-bottom:16px}
-.rw-plbl{display:flex;align-items:center;justify-content:space-between;font-size:11px;font-weight:800;color:var(--txt2);margin-bottom:7px}
-.rw-plbl b{font-family:var(--font-en,'Poppins',monospace);color:var(--iris2)}
-.rw-bar{height:11px;border-radius:99px;background:rgba(150,164,190,.16);overflow:hidden;position:relative}
-.rw-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--iris),var(--iris2) 52%,var(--cyan));
- transition:width .9s cubic-bezier(.2,.85,.3,1);position:relative}
-.rw-bar i::after{content:"";position:absolute;inset:0;
- background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.45),transparent 70%);
- background-size:180% 100%;animation:rwShine 2.4s linear infinite}
-.rw-items{position:relative;z-index:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,232px),1fr));gap:12px}
-.rw-item{position:relative;overflow:hidden;display:flex;flex-direction:column;gap:11px;padding:16px;border-radius:17px;
- background:rgba(5,7,26,.6);border:1px solid var(--line2);transition:transform .24s,border-color .24s,background .24s}
-.rw-item:hover{transform:translateY(-4px);border-color:rgba(167,139,250,.45);background:rgba(124,109,242,.08)}
-.rw-item.done{border-color:rgba(52,211,153,.45);background:linear-gradient(150deg,rgba(16,185,129,.12),rgba(5,7,26,.6))}
-.rw-item.ready{border-color:rgba(251,191,36,.5);background:linear-gradient(150deg,rgba(245,158,11,.12),rgba(5,7,26,.6))}
-.rw-item.off{opacity:.5}
-.rw-itop{display:flex;align-items:flex-start;gap:11px}
-.rw-iico{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font-size:20px;flex:none;
- background:rgba(124,109,242,.18);border:1px solid var(--line2);overflow:hidden}
-.rw-iico img{width:100%;height:100%;object-fit:cover;border-radius:13px}
-.rw-item.done .rw-iico{background:linear-gradient(140deg,var(--jade2),var(--jade));border-color:transparent}
-.rw-item.ready .rw-iico{background:linear-gradient(140deg,var(--amber2),var(--amber));border-color:transparent}
-.rw-itx{flex:1;min-width:0}
-.rw-itx b{display:block;font-size:13.5px;font-weight:800;line-height:1.4}
-.rw-itx small{display:block;font-size:10.5px;color:var(--mute);margin-top:3px;line-height:1.6}
-.rw-pts{font-family:var(--font-en,'Poppins',monospace);font-size:17px;font-weight:800;flex:none;
- padding:5px 11px;border-radius:11px;background:rgba(251,191,36,.16);color:var(--amber2);border:1px solid rgba(251,191,36,.34)}
-.rw-item.done .rw-pts{background:rgba(52,211,153,.18);color:var(--jade2);border-color:rgba(52,211,153,.4)}
-.rw-state{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:800;padding:7px 11px;border-radius:10px;
- background:rgba(150,164,190,.1);color:var(--mute)}
-.rw-state.done{background:rgba(52,211,153,.14);color:var(--jade2)}
-.rw-state.ready{background:rgba(251,191,36,.14);color:var(--amber2)}
-.rw-btn{position:relative;overflow:hidden;width:100%;padding:12px;border-radius:12px;border:none;
- background:linear-gradient(135deg,var(--iris),#5b4fd6);color:#fff;font-family:inherit;font-size:12.5px;font-weight:800;
- cursor:pointer;transition:transform .2s cubic-bezier(.2,.85,.3,1),box-shadow .2s;box-shadow:0 8px 22px rgba(92,79,214,.34);
- display:flex;align-items:center;justify-content:center;gap:7px}
-.rw-btn .sh{position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.28),transparent 70%);
- transform:translateX(-130%);transition:transform .65s cubic-bezier(.2,.85,.3,1);pointer-events:none}
-.rw-btn:hover .sh{transform:translateX(130%)}
-.rw-btn:hover{transform:translateY(-3px);box-shadow:0 15px 34px rgba(92,79,214,.5)}
-.rw-btn:active{transform:translateY(0) scale(.98)}
-.rw-btn.amber{background:linear-gradient(135deg,var(--amber2),#d97706);box-shadow:0 8px 22px rgba(217,119,6,.36)}
-.rw-btn.jade{background:linear-gradient(135deg,var(--jade2),#059669);box-shadow:0 8px 22px rgba(5,150,105,.36)}
-.rw-btn.gh{background:rgba(5,7,26,.6);border:1px solid var(--line2);color:var(--txt2);box-shadow:none}
-.rw-btn.gh:hover{border-color:rgba(167,139,250,.5);color:var(--iris2)}
-.rw-btn:disabled{opacity:.45;pointer-events:none;filter:grayscale(.4)}
-.rw-gaps{position:relative;z-index:1;margin-top:15px;padding:13px 15px;border-radius:14px;
- background:rgba(245,158,11,.09);border:1px solid rgba(251,191,36,.3)}
-.rw-gaps b{display:block;font-size:12px;font-weight:800;color:var(--amber2);margin-bottom:8px}
-.rw-chips{display:flex;gap:6px;flex-wrap:wrap}
-.rw-chip{font-size:10px;font-weight:800;padding:5px 11px;border-radius:99px;
- background:rgba(251,191,36,.14);color:var(--amber2);border:1px solid rgba(251,191,36,.3)}
-.rw-done{position:relative;z-index:1;margin-top:15px;padding:14px 16px;border-radius:14px;text-align:center;
- background:linear-gradient(140deg,rgba(16,185,129,.16),rgba(34,211,238,.07));border:1px solid rgba(52,211,153,.4);
- animation:rwPop .5s cubic-bezier(.2,.85,.3,1) both}
-.rw-done b{display:block;font-size:14px;font-weight:900;color:var(--jade2);margin-bottom:4px}
-.rw-done small{display:block;font-size:11.5px;color:var(--txt2);line-height:1.7}
-@media (max-width:560px){
- .rw{padding:18px;border-radius:19px}
- .rw-items{grid-template-columns:1fr}
- .rw-coin{width:46px;height:46px;font-size:22px}
- .rw-ht b{font-size:15.5px}
-}
+.rn{--line2:rgba(150,164,190,.16);--txt:#f0f3ff;--mute:#8b97ba;
+ --iris2:#a78bfa;--amber:#f59e0b;--amber2:#fbbf24;--magenta:#ec4899;--jade2:#34d399;
+ position:fixed;z-index:9200;inset-inline:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));
+ margin-inline:auto;max-width:430px;font-family:var(--font-ar,'Cairo',sans-serif);color:var(--txt)}
+.rn *{box-sizing:border-box}
+@keyframes rnUp{from{opacity:0;transform:translateY(26px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes rnDown{to{opacity:0;transform:translateY(22px) scale(.94)}}
+@keyframes rnCoin{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-5px) rotate(4deg)}}
+@keyframes rnSweep{0%{transform:translateX(-130%)}100%{transform:translateX(230%)}}
+.rn-box{position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;padding:13px 14px;
+ border-radius:18px;background:linear-gradient(148deg,rgba(20,26,72,.97),rgba(8,11,38,.95));
+ border:1px solid rgba(251,191,36,.4);box-shadow:0 20px 50px rgba(2,4,18,.62),0 0 0 1px rgba(255,255,255,.05) inset;
+ backdrop-filter:blur(18px);animation:rnUp .5s cubic-bezier(.2,.85,.3,1) both}
+.rn-box.leaving{animation:rnDown .28s cubic-bezier(.4,0,1,1) forwards}
+.rn-box::before{content:"";position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--amber),var(--magenta) 52%,var(--iris2));pointer-events:none}
+.rn-box::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 34%,rgba(251,191,36,.14),transparent 66%);transform:translateX(-130%);animation:rnSweep 4.5s ease-in-out infinite;pointer-events:none}
+.rn-coin{position:relative;z-index:1;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:21px;flex:none;
+ background:linear-gradient(142deg,var(--amber2),#d97706);box-shadow:0 8px 22px rgba(217,119,6,.45);animation:rnCoin 3.2s ease-in-out infinite}
+.rn-tx{position:relative;z-index:1;flex:1;min-width:0}
+.rn-tx b{display:block;font-size:13px;font-weight:900;line-height:1.35}
+.rn-tx small{display:block;font-size:10.5px;color:var(--mute);margin-top:3px;line-height:1.55}
+.rn-pts{position:relative;z-index:1;font-family:var(--font-en,'Poppins',monospace);font-size:14px;font-weight:800;
+ padding:6px 11px;border-radius:11px;background:rgba(251,191,36,.16);border:1px solid rgba(251,191,36,.42);color:var(--amber2);direction:ltr;flex:none}
+.rn-acts{position:relative;z-index:1;display:flex;gap:7px;flex:none}
+.rn-go{padding:10px 15px;border-radius:12px;border:none;background:linear-gradient(135deg,var(--amber2),#d97706);color:#231402;
+ font-family:inherit;font-size:11.5px;font-weight:900;cursor:pointer;transition:transform .18s,box-shadow .18s;box-shadow:0 7px 18px rgba(217,119,6,.4);white-space:nowrap}
+.rn-go:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(217,119,6,.55)}
+.rn-x{width:32px;height:32px;border-radius:11px;border:1px solid var(--line2);background:rgba(4,6,26,.6);color:var(--mute);
+ cursor:pointer;font-size:13px;flex:none;transition:.18s;line-height:1;display:grid;place-items:center}
+.rn-x:hover{background:rgba(239,68,68,.2);border-color:rgba(248,113,113,.5);color:#fca5a5;transform:rotate(90deg)}
+@media (max-width:520px){.rn{inset-inline:10px;max-width:none}.rn-box{padding:11px 12px;gap:10px;border-radius:16px}
+ .rn-coin{width:38px;height:38px;font-size:18px}.rn-tx b{font-size:12px}.rn-tx small{font-size:9.5px}
+ .rn-pts{font-size:12.5px;padding:5px 9px}.rn-go{padding:9px 12px;font-size:10.5px}.rn-x{width:29px;height:29px;font-size:12px}}
+@media (max-width:380px){.rn-tx small{display:none}}
 `;
-function css(){ if(document.getElementById('rwCss')) return; const s=document.createElement('style'); s.id='rwCss'; s.textContent=CSS; document.head.appendChild(s); }
+function css(){ if(document.getElementById('rnCss')) return; const s=document.createElement('style'); s.id='rnCss'; s.textContent=CSS; document.head.appendChild(s); }
+let live=null, dismissedThisSession=false;
 
-export async function mountRewardsCard(el, opts = {}){
+export async function mountRewardsFloat(opts={}){
   css();
   const me = opts.user || auth.getCurrentUser();
   const sid = opts.studentId || opts.sid || me?.id;
   const u = repo.get('users', sid);
-  if(!u || u.role !== 'student'){ el.innerHTML = ''; return; }
-  const S = await ctl.rewardStatus(sid);
-  const active = S.items.filter(i => i.enabled);
-  if(!active.length){ el.innerHTML = ''; return; }
-  const available = active.filter(i => !i.done).reduce((s,i) => s + i.points, 0);
-  const earned = active.filter(i => i.done).reduce((s,i) => s + i.points, 0);
-  const allDone = active.every(i => i.done);
-  const photoSrc = S.photo ? await personImage(u, { size:42 }) : null;
-
-  el.innerHTML = `<div class="rw">
-    <div class="rw-head">
-      <div class="rw-coin">🎁</div>
-      <div class="rw-ht">
-        <b>${allDone ? 'كل مكافآت البروفايل اتجمعت 🏆' : 'كمّل بروفايلك واكسب نقاط'}</b>
-        <small>${allDone ? 'شغلك تمام — كمّل حضور وتحديات عشان تزوّد رصيدك' : 'مكافأتين مستنيينك — كل واحدة ' + (active[0]?.points || 10) + ' نقطة'}</small>
-      </div>
-      <span class="rw-total">${available ? '+' + available + ' مستنية' : '✅ +' + earned + ' مجموع'}</span>
-    </div>
-
-    <div class="rw-prog">
-      <div class="rw-plbl"><span>اكتمال البروفايل</span><b>${S.pct}%</b></div>
-      <div class="rw-bar"><i style="width:${S.pct}%"></i></div>
-    </div>
-
-    <div class="rw-items">${active.map(i => {
-      const cls = i.done ? 'done' : i.ready ? 'ready' : '';
-      const stateCls = i.done ? 'done' : i.ready ? 'ready' : '';
-      const stateTx = i.done ? '✅ أخدتها' : i.ready ? '⚡ جاهزة — اضغط لتحصيلها' : '⏳ لسه';
-      const ico = i.key === 'photoUpload'
-        ? (photoSrc ? `<img src="${photoSrc}" alt="">` : '📷')
-        : (i.done ? '✓' : '🎯');
-      return `<div class="rw-item ${cls}">
-        <div class="rw-itop">
-          <div class="rw-iico">${ico}</div>
-          <div class="rw-itx"><b>${i.label}</b><small>${i.hint}</small></div>
-          <span class="rw-pts">+${i.points}</span>
-        </div>
-        <div class="rw-state ${stateCls}">${stateTx}</div>
-        ${i.done ? '' : i.key === 'photoUpload'
-          ? `<button class="rw-btn amber" data-photo><span class="sh"></span>📷 ارفع صورتك</button>`
-          : `<button class="rw-btn ${i.ready ? 'jade' : 'gh'}" data-profile><span class="sh"></span>${i.ready ? '🎁 حصّل النقاط' : '✏️ كمّل بياناتك'}</button>`}
-      </div>`;
-    }).join('')}</div>
-
-    ${S.gaps.length ? `<div class="rw-gaps">
-      <b>📝 فاضل عليك ${S.gaps.length} حاجة للبروفايل الكامل</b>
-      <div class="rw-chips">${S.gaps.map(g => `<span class="rw-chip">${g}</span>`).join('')}</div>
-    </div>` : ''}
-
-    ${allDone ? `<div class="rw-done"><b>🏆 البروفايل كامل والصورة مرفوعة</b><small>أخدتمكافأة البروفايل والصورة. النقاط بتوصلك من الحضور والامتحانات والتحديات كمان.</small></div>` : ''}
-  </div>`;
-
-  const re = () => mountRewardsCard(el, opts);
-  el.querySelector('[data-photo]')?.addEventListener('click', () => {
-    openPhotoManager(u, { rewardKey: 'photoUpload', onDone: async () => {
-      await ctl.checkStudentRewards(sid);
-      re();
-    }});
-  });
-  el.querySelector('[data-profile]')?.addEventListener('click', async () => {
-    if(S.gaps.length === 0){
-      const r = await ctl.checkStudentRewards(sid);
-      if(r.granted.length){ confetti(130); toast.success('🎁 +' + r.granted.reduce((s,g)=>s+g.points,0) + ' نقطة!'); }
-      else toast.info('المكافأة دي اتاخدت قبل كده');
-      re();
-      return;
-    }
-    location.hash = '#settings';
-  });
+  if(!u || u.role!=='student'){ destroy(); return ()=>{}; }
+  // hidden = fully gone, no floating element of any kind
+  if(readHidden() || dismissedThisSession){ destroy(); return ()=>{}; }
+  let S;
+  try { S = await ctl.rewardStatus(sid); } catch { destroy(); return ()=>{}; }
+  const pending = S.items.filter(i=>i.enabled && !i.done);
+  if(!pending.length){ destroy(); setHidden(false); return ()=>{}; }
+  const points = pending.reduce((s,i)=>s+i.points,0);
+  const photo = pending.find(i=>i.key==='photoUpload');
+  const profile = pending.find(i=>i.key==='profileComplete');
+  const title = pending.length>1 ? 'كمّل بروفايلك واكسب نقاط' : photo ? 'ارفع صورتك واكسب نقاط' : 'بروفايلك ناقص شوية';
+  const sub = pending.length>1 ? `الصورة + البيانات · ${S.gaps.length?'فاضل '+S.gaps.length+' حاجة':'البيانات كاملة'}`
+    : photo ? 'صورة شخصية واحدة وبس' : `فاضل ${S.gaps.length} حاجة في بياناتك`;
+  destroy();
+  const host=document.createElement('div');
+  host.className='rn';
+  host.innerHTML=`<div class="rn-box" role="status">
+    <div class="rn-coin">🎁</div>
+    <div class="rn-tx"><b>${esc(title)}</b><small>${esc(sub)}</small></div>
+    <span class="rn-pts">+${points}</span>
+    <div class="rn-acts">
+      <button class="rn-go" type="button" data-go>${photo&&!profile?'📷 ارفع':'كمّل'}</button>
+      <button class="rn-x" type="button" data-hide title="إخفاء نهائياً" aria-label="إخفاء">✕</button>
+    </div></div>`;
+  document.body.appendChild(host);
+  const box=host.querySelector('.rn-box');
+  host.querySelector('[data-hide]').onclick = () => {
+    dismissedThisSession = true;
+    setHidden(true);
+    box.classList.add('leaving');
+    setTimeout(()=>{ host.remove(); if(live===host) live=null; }, 280);
+  };
+  host.querySelector('[data-go]').onclick = () => {
+    if(photo&&!profile){ openPhotoManager(u,{ rewardKey:'photoUpload', onDone:async()=>{ await ctl.checkStudentRewards(sid); mountRewardsFloat(opts); } }); return; }
+    if(location.hash!=='#settings') location.hash='#settings';
+    dismissedThisSession=true; setHidden(true);
+    box.classList.add('leaving'); setTimeout(()=>{ host.remove(); if(live===host) live=null; },280);
+  };
+  live=host;
+  return destroy;
 }
-/** Re-render on any reward/points/profile change so the card is never stale. */
-export function watchRewardsCard(el, opts = {}){
-  const re = () => mountRewardsCard(el, opts);
-  const offs = [
-    EventBus.subscribe('reward:granted', re),
-    EventBus.subscribe('points:added', re),
-    EventBus.subscribe('users:changed', re),
-    EventBus.subscribe('images:changed', re)
-  ];
-  return () => offs.forEach(f => { try { f(); } catch {} });
+function destroy(){ if(live){ live.remove(); live=null; } }
+export function hideRewardsFloat(){ dismissedThisSession=true; setHidden(true); destroy(); }
+/** Bring it back (called when the student opens settings). */
+export function showRewardsFloat(){ dismissedThisSession=false; setHidden(false); }
+
+export async function mountRewardsCard(el, opts={}){
+  css();
+  const me=opts.user||auth.getCurrentUser(), sid=opts.studentId||opts.sid||me?.id;
+  const u=repo.get('users',sid);
+  if(!u||u.role!=='student'){ el.innerHTML=''; return; }
+  let S; try{ S=await ctl.rewardStatus(sid); }catch{ el.innerHTML=''; return; }
+  const active=S.items.filter(i=>i.enabled);
+  if(!active.length){ el.innerHTML=''; return; }
+  const pending=active.filter(i=>!i.done), points=pending.reduce((s,i)=>s+i.points,0);
+  const photoSrc=S.photo?await personImage(u,{size:32}).catch(()=>null):null;
+  el.innerHTML=`<div style="display:flex;flex-direction:column;gap:10px;font-family:var(--font-ar,'Cairo',sans-serif)">
+    <div style="display:flex;align-items:center;gap:11px;padding:13px 15px;border-radius:16px;background:linear-gradient(148deg,rgba(20,26,72,.9),rgba(8,11,38,.86));border:1px solid rgba(251,191,36,.34);cursor:pointer" data-open>
+      <span style="width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:18px;background:linear-gradient(142deg,#fbbf24,#d97706);flex:none">🎁</span>
+      <span style="flex:1;min-width:0"><b style="display:block;font-size:13px;font-weight:900;color:#f0f3ff">${pending.length?'مكافآت مستنية':'كل المكافآت اتجمعت 🏆'}</b>
+        <small style="display:block;font-size:10.5px;color:#8b97ba;margin-top:2px">${S.pct}% من البروفايل مكتمل</small></span>
+      ${points?`<span style="font-family:'Poppins',monospace;font-size:13px;font-weight:800;padding:5px 10px;border-radius:10px;background:rgba(251,191,36,.16);color:#fbbf24;direction:ltr;flex:none">+${points}</span>`:''}
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px">${active.map(i=>`
+      <div style="display:flex;align-items:center;gap:8px;padding:11px;border-radius:13px;background:rgba(4,6,26,.5);border:1px solid ${i.done?'rgba(52,211,153,.4)':'rgba(150,164,190,.16)'}">
+        <span style="width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-size:14px;flex:none;overflow:hidden;background:${i.done?'linear-gradient(140deg,#34d399,#10b981)':'rgba(124,109,242,.18)'}">${i.key==='photoUpload'&&photoSrc?`<img src="${photoSrc}" style="width:100%;height:100%;object-fit:cover;border-radius:9px" alt="">`:i.done?'✓':i.icon}</span>
+        <b style="flex:1;min-width:0;font-size:11px;font-weight:800;color:#f0f3ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(i.label)}</b>
+        <span style="font-family:'Poppins',monospace;font-size:11px;font-weight:800;color:${i.done?'#34d399':'#fbbf24'};direction:ltr;flex:none">${i.done?'✓':'+'+i.points}</span>
+      </div>`).join('')}</div></div>`;
+  el.querySelector('[data-open]')?.addEventListener('click',()=>{ location.hash='#settings'; });
 }
-export default mountRewardsCard;
+export function watchRewardsCard(el, opts={}){
+  const re=()=>{ mountRewardsCard(el,opts); mountRewardsFloat(opts); };
+  const offs=[EventBus.subscribe('reward:granted',re),EventBus.subscribe('points:added',re),
+    EventBus.subscribe('users:changed',re),EventBus.subscribe('images:changed',re)];
+  return ()=>offs.forEach(f=>{ try{ f(); }catch{} });
+}
+export function watchRewardsFloat(opts={}){
+  let t=0;
+  const re=()=>{ clearTimeout(t); t=setTimeout(()=>mountRewardsFloat(opts),300); };
+  const offs=[EventBus.subscribe('reward:granted',re),EventBus.subscribe('points:added',re),
+    EventBus.subscribe('users:changed',re),EventBus.subscribe('images:changed',re),EventBus.subscribe('sync:remote',re)];
+  // opening settings brings the nudge back so the student can act on it
+  const onHash=()=>{ if(location.hash==='#settings'){ showRewardsFloat(); re(); } };
+  addEventListener('hashchange',onHash);
+  re();
+  return ()=>{ clearTimeout(t); offs.forEach(f=>{ try{ f(); }catch{} }); removeEventListener('hashchange',onHash); destroy(); };
+}
+export default mountRewardsFloat;

@@ -1,70 +1,73 @@
-// People UI — avatars that appear immediately and stay in sync, photo manager,
-// message choosers, custom notify, parent lookups. Every legacy export preserved.
+// People UI — compact photo manager with crop, avatars that sync, messaging, parent lookups.
 import { repo } from '../../core/repo.js';
 import { auth } from '../../core/auth.js';
 import { EventBus } from '../../core/bus.js';
 import { openModal, textField, selectField, textareaField, modalNote, validateRequired, esc } from './modal.js';
 import { toast } from './toast.js';
 import { confetti } from './confetti.js';
-import { personImage, initialAvatar, saveImage, removeImage, loadImage, applyToDom, paintImages } from '../../core/images.js';
+import { personImage, initialAvatar, saveImage, putDataUrl, removeImage, loadImage, applyToDom, paintImages, openCropper } from '../../core/images.js';
 import { groupsInScope, studentsInScope, childrenOf } from '../../domain/assignments.js';
 import * as notify from '../../domain/notify.js';
 import * as wa from '../../domain/whatsapp.js';
 
 const POLISH = `
 .btn,.efx-btn{position:relative;overflow:hidden}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:800;letter-spacing:.1px;
-  border-radius:11px;transition:transform .16s cubic-bezier(.2,.85,.3,1),box-shadow .16s,filter .16s,border-color .16s}
-.btn::after{content:"";position:absolute;inset:0;background:linear-gradient(120deg,transparent 30%,rgba(255,255,255,.22),transparent 70%);
-  transform:translateX(-120%);transition:transform .55s cubic-bezier(.2,.85,.3,1);pointer-events:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:800;letter-spacing:.1px;border-radius:11px;transition:transform .16s cubic-bezier(.2,.85,.3,1),box-shadow .16s,filter .16s,border-color .16s}
+.btn::after{content:"";position:absolute;inset:0;background:linear-gradient(120deg,transparent 30%,rgba(255,255,255,.22),transparent 70%);transform:translateX(-120%);transition:transform .55s cubic-bezier(.2,.85,.3,1);pointer-events:none}
 .btn:hover::after{transform:translateX(120%)}
 .btn:hover{transform:translateY(-2px)}
 .btn:active{transform:translateY(0) scale(.97)}
 .btn-primary{background:linear-gradient(135deg,#8b8bf7,#6d6df2)!important;box-shadow:0 6px 18px rgba(109,109,242,.32)}
-.btn-primary:hover{box-shadow:0 12px 28px rgba(109,109,242,.44)}
 .btn-success,.btn-ok{background:linear-gradient(135deg,#34d17f,#16a34a)!important;box-shadow:0 6px 18px rgba(34,197,94,.3)}
 .btn-danger,.btn-bd{background:linear-gradient(135deg,#f87171,#dc2626)!important;box-shadow:0 6px 18px rgba(239,68,68,.3)}
-.btn-info{background:linear-gradient(135deg,#60a5fa,#2563eb)!important;box-shadow:0 6px 18px rgba(59,130,246,.3)}
-.btn-warning,.btn-wn{background:linear-gradient(135deg,#fbbf24,#d97706)!important;box-shadow:0 6px 18px rgba(245,158,11,.3)}
+.btn-info{background:linear-gradient(135deg,#60a5fa,#2563eb)!important}
+.btn-warning,.btn-wn{background:linear-gradient(135deg,#fbbf24,#d97706)!important}
 .btn-ghost{background:rgba(148,163,184,.07)!important;border:1px solid rgba(148,163,184,.24)!important;color:var(--text-2,#cbd5e1)!important;box-shadow:none}
 .btn-ghost:hover{background:rgba(123,123,243,.13)!important;border-color:rgba(165,165,255,.55)!important;color:#c7c7ff!important}
 .btn-sm{padding:7px 12px;font-size:11.5px;border-radius:9px}
 .btn-icon{width:36px;height:36px;padding:0!important;border-radius:11px;font-size:15px}
 .btn:disabled{opacity:.45;pointer-events:none;filter:grayscale(.4)}
 .efx-backdrop{backdrop-filter:blur(8px) saturate(1.1)}
-.efx-modal{border-radius:22px!important;border:1px solid rgba(123,123,243,.24)!important;
-  box-shadow:0 32px 90px rgba(2,6,23,.62),0 0 0 1px rgba(255,255,255,.04) inset!important;overflow:hidden}
-.efx-head{background:linear-gradient(135deg,rgba(123,123,243,.16),rgba(34,211,238,.06))!important;
-  border-bottom:1px solid rgba(123,123,243,.2)!important;padding:16px 20px!important}
-.efx-head b,.efx-head h3{font-size:16px!important;font-weight:900!important}
-.efx-x{width:32px;height:32px;border-radius:10px!important;background:rgba(148,163,184,.1)!important;
-  border:1px solid rgba(148,163,184,.2)!important;transition:.16s!important;font-size:14px!important}
+.efx-modal{border-radius:22px!important;border:1px solid rgba(123,123,243,.24)!important;box-shadow:0 32px 90px rgba(2,6,23,.62),0 0 0 1px rgba(255,255,255,.04) inset!important;overflow:hidden}
+.efx-head{background:linear-gradient(135deg,rgba(123,123,243,.16),rgba(34,211,238,.06))!important;border-bottom:1px solid rgba(123,123,243,.2)!important;padding:15px 19px!important}
+.efx-head b,.efx-head h3{font-size:15.5px!important;font-weight:900!important}
+.efx-x{width:32px;height:32px;border-radius:10px!important;background:rgba(148,163,184,.1)!important;border:1px solid rgba(148,163,184,.2)!important;transition:.16s!important;font-size:14px!important}
 .efx-x:hover{background:rgba(239,68,68,.18)!important;border-color:rgba(239,68,68,.45)!important;color:#fca5a5!important;transform:rotate(90deg)}
-.efx-body{padding:18px 20px!important;scrollbar-width:thin;scrollbar-color:#7b7bf3 rgba(123,123,243,.08)}
+.efx-body{padding:17px 19px!important;scrollbar-width:thin;scrollbar-color:#7b7bf3 rgba(123,123,243,.08)}
 .efx-body::-webkit-scrollbar{width:9px}
 .efx-body::-webkit-scrollbar-track{background:rgba(123,123,243,.07);border-radius:99px}
 .efx-body::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#7b7bf3,#a5a5ff);border-radius:99px;border:2px solid transparent;background-clip:padding-box}
-.efx-body::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,#a5a5ff,#22d3ee);background-clip:padding-box}
-.efx-foot{background:rgba(15,23,42,.5)!important;border-top:1px solid rgba(123,123,243,.16)!important;padding:14px 20px!important;gap:9px}
+.efx-foot{background:rgba(15,23,42,.5)!important;border-top:1px solid rgba(123,123,243,.16)!important;padding:13px 19px!important;gap:9px}
 .efx-field label{font-size:11.5px!important;font-weight:800!important;color:#a8b3c9!important;margin-bottom:5px!important}
-.efx-field input,.efx-field select,.efx-field textarea,.input{border-radius:11px!important;border:1px solid rgba(148,163,184,.2)!important;
-  background:rgba(10,15,32,.6)!important;transition:border-color .16s,box-shadow .16s!important;font-weight:600}
-.efx-field input:focus,.efx-field select:focus,.efx-field textarea:focus,.input:focus{outline:none!important;
-  border-color:#8b8bf7!important;box-shadow:0 0 0 3px rgba(123,123,243,.16)!important;background:rgba(10,15,32,.85)!important}
+.efx-field input,.efx-field select,.efx-field textarea,.input{border-radius:11px!important;border:1px solid rgba(148,163,184,.2)!important;background:rgba(10,15,32,.6)!important;transition:border-color .16s,box-shadow .16s!important;font-weight:600}
+.efx-field input:focus,.efx-field select:focus,.efx-field textarea:focus,.input:focus{outline:none!important;border-color:#8b8bf7!important;box-shadow:0 0 0 3px rgba(123,123,243,.16)!important}
 .efx-note{border-radius:12px!important;border-inline-start:3px solid rgba(123,123,243,.6)!important;font-size:11.5px!important;line-height:1.85!important}
 .rg-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-@media (max-width:640px){.rg-two{grid-template-columns:1fr}.efx-modal{border-radius:18px!important}.efx-body{padding:14px!important}.efx-head,.efx-foot{padding:13px 15px!important}}
+@media (max-width:640px){.rg-two{grid-template-columns:1fr}.efx-modal{border-radius:18px!important}.efx-body{padding:14px!important}.efx-head,.efx-foot{padding:12px 15px!important}}
 .pp-av{border-radius:50%;object-fit:cover;flex:none;background:rgba(123,123,243,.16);display:block;box-shadow:0 2px 8px rgba(2,6,23,.25)}
 .pp-row{display:flex;align-items:center;gap:10px;min-width:0}
 .pp-row .nm{flex:1;min-width:0}
 .pp-row .nm b{display:block;font-size:13px;line-height:1.4}
 .pp-row .nm small{display:block;font-size:10.5px;color:var(--muted,#94a3b8);font-family:var(--font-en,'Poppins',monospace)}
-.pp-photo{display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:rgba(10,15,32,.55);border:1px solid rgba(148,163,184,.16);border-radius:14px;padding:14px}
-.pp-photo img{width:80px;height:80px;border-radius:50%;object-fit:cover;flex:none;border:3px solid rgba(123,123,243,.45);box-shadow:0 6px 18px rgba(2,6,23,.35)}
-.pp-photo .pa{flex:1;min-width:170px;display:flex;gap:7px;flex-wrap:wrap}
-.pp-note{background:rgba(59,130,246,.09);border:1px solid rgba(59,130,246,.28);border-radius:12px;padding:11px 14px;font-size:11.5px;line-height:1.85;color:var(--text-2,#cbd5e1)}
-.pp-note.wn{background:rgba(245,158,11,.1);border-color:rgba(245,158,11,.32);color:#fbbf24}
-.pp-note.ok{background:rgba(34,197,94,.1);border-color:rgba(34,197,94,.32);color:#4ade80}
+/* compact photo manager */
+.ppm{display:flex;flex-direction:column;gap:12px;font-family:var(--font-ar,'Cairo',sans-serif)}
+.ppm-top{display:flex;align-items:center;gap:13px}
+.ppm-av{width:72px;height:72px;border-radius:50%;object-fit:cover;flex:none;border:3px solid rgba(123,123,243,.45);box-shadow:0 6px 18px rgba(2,6,23,.35);background:rgba(123,123,243,.14)}
+.ppm-tx{flex:1;min-width:0}
+.ppm-tx b{display:block;font-size:14px;font-weight:900;line-height:1.35}
+.ppm-tx small{display:block;font-size:10.5px;color:var(--muted,#94a3b8);margin-top:3px;line-height:1.6}
+.ppm-acts{display:flex;gap:7px;flex-wrap:wrap}
+.ppm-b{flex:1;min-width:96px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:11px 14px;border-radius:11px;border:none;background:linear-gradient(135deg,#8b8bf7,#6d6df2);color:#fff;font-family:inherit;font-size:11.5px;font-weight:800;cursor:pointer;transition:transform .18s,box-shadow .18s;box-shadow:0 6px 16px rgba(109,109,242,.3)}
+.ppm-b:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(109,109,242,.44)}
+.ppm-b:active{transform:translateY(0) scale(.98)}
+.ppm-b.gh{background:rgba(10,15,32,.6);border:1px solid rgba(148,163,184,.22);color:var(--text-2,#cbd5e1);box-shadow:none}
+.ppm-b.gh:hover{border-color:rgba(165,165,255,.5);color:#c7c7ff}
+.ppm-b.bd{background:linear-gradient(135deg,#f87171,#dc2626);box-shadow:0 6px 16px rgba(220,38,38,.3)}
+.ppm-b:disabled{opacity:.45;pointer-events:none}
+.ppm-note{border-radius:11px;padding:10px 13px;font-size:11px;line-height:1.8;background:rgba(59,130,246,.08);border:1px solid rgba(59,130,246,.26);color:var(--text-2,#cbd5e1)}
+.ppm-note b{color:#a78bfa}
+.ppm-note.ok{background:rgba(34,197,94,.09);border-color:rgba(52,211,153,.3);color:#4ade80}
+.ppm-note.wn{background:rgba(245,158,11,.09);border-color:rgba(251,191,36,.3);color:#fbbf24}
 .pp-pick{max-height:46vh;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding-inline-end:4px;scrollbar-width:thin;scrollbar-color:#7b7bf3 rgba(123,123,243,.08)}
 .pp-pick::-webkit-scrollbar{width:8px}
 .pp-pick::-webkit-scrollbar-track{background:rgba(123,123,243,.07);border-radius:99px}
@@ -76,13 +79,12 @@ const POLISH = `
 function css(){ if(document.getElementById('ppPolish')) return; const s=document.createElement('style'); s.id='ppPolish'; s.textContent=POLISH; document.head.appendChild(s); }
 css();
 
-export const digits = s => String(s ?? '').replace(/\D/g, '');
+export const digits = s => String(s ?? '').replace(/\D/g,'');
 const last10 = s => digits(s).slice(-10);
 export const waLink = p => { const d = digits(p); return d ? 'https://wa.me/' + (d.startsWith('0') ? '2'+d : d) : ''; };
 export function initialsOf(n){ return String(n||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]||'').join('') || '?'; }
 const kindOf = u => u?.role === 'teacher' ? 'teacher' : u?.role === 'student' ? 'student' : 'staff';
 
-/* ── parent / child lookups ── */
 export function parentUserOf(student){
   const s = typeof student === 'string' ? repo.get('users', student) : student;
   if(!s) return null;
@@ -102,12 +104,11 @@ export function siblingsOf(student){
   return repo.query('users', u => u.role === 'student' && u.id !== s.id && last10(u.parentPhone) === ph);
 }
 
-/* ── avatars: real src if cached, else initials + pending flag ── */
+const peekCache = new Map();
 export function avatarHTML(u, { size = 36, cls = '' } = {}){
   css();
-  const x = u || {};
-  const kind = kindOf(x);
-  const cached = x.id ? peek(kind, x.id) : null;
+  const x = u || {}, kind = kindOf(x);
+  const cached = x.id ? peekCache.get(kind + '_' + x.id) : null;
   const src = cached || initialAvatar(x.name, size);
   const flags = cached ? 'data-img-done="1"' : 'data-img-pending="1"';
   return `<img class="pp-av ${cls}" width="${size}" height="${size}" style="width:${size}px;height:${size}px"
@@ -115,14 +116,6 @@ export function avatarHTML(u, { size = 36, cls = '' } = {}){
     data-img-kind="${kind}" data-img-id="${esc(String(x.id||''))}"
     data-img-name="${esc(x.name||'')}" ${flags} loading="eager" decoding="async">`;
 }
-/** Synchronous peek at the in-memory mirror so the first paint is already correct. */
-const peekCache = new Map();
-function peek(kind, id){
-  const k = kind + '_' + id;
-  if(peekCache.has(k)) return peekCache.get(k);
-  return null;
-}
-/** Warm the peek cache for a set of users, then paint. */
 export async function paintAvatars(root, users){
   const scope = root || document;
   const list = users || [...scope.querySelectorAll('[data-person-img]')].map(n => repo.get('users', n.dataset.personImg)).filter(Boolean);
@@ -131,14 +124,13 @@ export async function paintAvatars(root, users){
     const kind = kindOf(u);
     const src = await personImage(u);
     if(src && !/^data:image\/svg\+xml/.test(src)) peekCache.set(kind + '_' + u.id, src);
-    const esc2 = window.CSS?.escape ? CSS.escape(String(u.id)) : String(u.id).replace(/["\\]/g,'\\$&');
-    scope.querySelectorAll(`[data-person-img="${esc2}"]`).forEach(n => {
+    const e = window.CSS?.escape ? CSS.escape(String(u.id)) : String(u.id).replace(/["\\]/g,'\\$&');
+    scope.querySelectorAll(`[data-person-img="${e}"]`).forEach(n => {
       n.src = src;
       if(/^data:image\/svg\+xml/.test(src)){ n.dataset.imgPending = '1'; n.removeAttribute('data-img-done'); }
       else { n.dataset.imgDone = '1'; n.removeAttribute('data-img-pending'); }
     });
   }));
-  // let the global engine sweep anything still pending (remote / late sync)
   paintImages(scope).catch(()=>{});
 }
 export function personRowHTML(u, { size = 36, sub = '' } = {}){
@@ -146,7 +138,7 @@ export function personRowHTML(u, { size = 36, sub = '' } = {}){
   return `<div class="pp-row">${avatarHTML(x,{size})}<div class="nm"><b>${esc(x.name||'—')}</b><small>${esc(sub||x.code||x.phone||'')}</small></div></div>`;
 }
 
-/* ── photo manager: saves and propagates instantly ── */
+/* ── compact photo manager: pick → crop → save ── */
 export function openPhotoManager(user, { onDone, rewardKey = null } = {}){
   css();
   const u = repo.get('users', user?.id) || user;
@@ -154,42 +146,52 @@ export function openPhotoManager(user, { onDone, rewardKey = null } = {}){
   const kind = kindOf(u);
   const render = R => {
     const box = R.querySelector('.efx-body') || R;
-    box.innerHTML = `<div class="pp-photo">
-      <img id="ppPrev" src="${initialAvatar(u.name,80)}" alt="">
-      <div class="pa"><input type="file" id="ppFile" accept="image/*" hidden>
-        <button class="btn btn-primary btn-sm" data-pick>📷 ارفع من الجهاز</button>
-        <button class="btn btn-ghost btn-sm" data-link>🔗 رابط</button>
-        <button class="btn btn-danger btn-sm" data-rm>🗑️ شيل</button></div></div>
-      <div class="pp-note" style="margin-top:12px">📦 الرفع بيضغط الصورة لـ<b>320×320</b> (~25KB) ويخزنها على الجهاز ويزامنها — <b>بتظهر فوراً في كل مكان</b> من غير ريفريش.${rewardKey?' أول رفع بيدي نقاط هدية 🎁':''}</div>
-      <div class="pp-note" id="ppMsg" style="margin-top:9px;display:none"></div>`;
+    box.innerHTML = `<div class="ppm">
+      <div class="ppm-top">
+        <img class="ppm-av" id="ppPrev" src="${initialAvatar(u.name,72)}" alt="">
+        <div class="ppm-tx"><b>${esc(u.name)}</b><small>${u.photoLocal || u.photoUrl ? 'صورة موجودة — تقدر تغيّرها' : 'مفيش صورة لسه'}</small></div>
+      </div>
+      <div class="ppm-acts">
+        <input type="file" id="ppFile" accept="image/*" hidden>
+        <button class="ppm-b" data-pick>📷 اختار صورة</button>
+        <button class="ppm-b gh" data-link>🔗 رابط</button>
+        <button class="ppm-b bd" data-rm>🗑️ شيل</button>
+      </div>
+      <div class="ppm-note" id="ppMsg">📦 بعد الاختيار هتقص الصورة، وبعدها بتتضغط لـ<b>320×320</b> وتترفع على السحابة فتظهر عند الكل.${rewardKey?' أول رفع بيدي نقاط 🎁':''}</div>
+    </div>`;
     personImage(u).then(s => { const i = box.querySelector('#ppPrev'); if(i) i.src = s; }).catch(()=>{});
-    const msg = (t, tone='wn') => { const n = box.querySelector('#ppMsg'); n.style.display=''; n.className='pp-note '+tone; n.textContent=t; };
+    const msg = (t, tone='') => { const n = box.querySelector('#ppMsg'); n.className = 'ppm-note ' + tone; n.innerHTML = t; };
     const file = box.querySelector('#ppFile');
     box.querySelector('[data-pick]').onclick = () => file.click();
     file.onchange = async () => {
       const f = file.files?.[0]; if(!f) return;
+      file.value = '';
+      let cropped = null;
+      try { cropped = await openCropper(f, { size:320, quality:0.86, title:'قص الصورة الشخصية' }); }
+      catch(e){ toast.error(e.message); return; }
+      if(!cropped){ msg('📦 اتلغى الاختيار — الصورة القديمة زي ما هي'); return; }
       try {
-        msg('بيضغط ويرفع…','');
-        const sv = await saveImage(kind, u.id, f, { max:320, quality:0.82 });
+        msg('⏳ بيرفع على السحابة…');
+        const sv = await putDataUrl(kind, u.id, cropped);
         const cur = repo.get('users', u.id) || u;
         repo.set('users', u.id, { ...cur, photoUrl:'', photoLocal:true, updatedAt:Date.now() });
         peekCache.set(kind + '_' + u.id, sv.dataUrl);
         box.querySelector('#ppPrev').src = sv.dataUrl;
-        applyToDom(kind, u.id, sv.dataUrl);       // every avatar on screen updates now
+        applyToDom(kind, u.id, sv.dataUrl);
         let bonus = '';
         if(rewardKey){
-          try { const m = await import('../../domain/admin-controls.js'); const g = m.grantReward(u.id, rewardKey); if(g?.granted) bonus = ' · +'+g.points+' نقطة 🎁'; } catch {}
+          try { const m = await import('../../domain/admin-controls.js'); const g = m.grantReward(u.id, rewardKey); if(g?.granted) bonus = ' · <b>+' + g.points + ' نقطة</b> 🎁'; } catch {}
         }
-        msg('اتحفظت ✅ '+Math.round(sv.bytes/1024)+'KB'+bonus,'ok');
-        toast.success('الصورة اتحفظت وظهرت في كل مكان ✅'+bonus);
-        if(bonus) confetti(90); else confetti(50);
-        EventBus.publish('users:changed',{ id:u.id });
+        msg('✅ اتحفظت <b>' + Math.round(sv.bytes/1024) + ' KB</b> وترفعت على السحابة — هتظهر عند الأدمن والأسست كمان' + bonus, 'ok');
+        toast.success('الصورة اتحفظت وترفعت ✅' + (bonus ? ' +' + (bonus.match(/\d+/)||[''])[0] + ' نقطة' : ''));
+        confetti(bonus ? 100 : 55);
+        EventBus.publish('users:changed', { id:u.id });
         onDone?.();
-      } catch(e){ msg(e.message); }
+      } catch(e){ msg('⛔ ' + esc(e.message), 'wn'); }
     };
     box.querySelector('[data-link]').onclick = () => openModal({
       title:'🔗 رابط صورة',
-      bodyHtml: textField('الرابط','url','url',u.photoUrl||'',true) + modalNote('لو Drive لازم المشاركة «Anyone with the link». الرفع من الجهاز أضمن بكتير.'),
+      bodyHtml: textField('الرابط','url','url',u.photoUrl||'',true) + modalNote('لو Drive لازم «Anyone with the link». الرفع من الجهاز أضمن.'),
       submitLabel:'حفظ',
       onSubmit:(d,close,RR)=>{
         if(!validateRequired(RR)) return;
@@ -199,25 +201,21 @@ export function openPhotoManager(user, { onDone, rewardKey = null } = {}){
         removeImage(kind, u.id).catch(()=>{});
         peekCache.delete(kind + '_' + u.id);
         close(true); toast.success('اتحفظ ✅'); render(R);
-        EventBus.publish('users:changed',{ id:u.id });
-        onDone?.();
+        EventBus.publish('users:changed', { id:u.id }); onDone?.();
       }});
     box.querySelector('[data-rm]').onclick = async () => {
       await removeImage(kind, u.id);
       const cur = repo.get('users', u.id) || u;
       repo.set('users', u.id, { ...cur, photoUrl:'', photoLocal:false, updatedAt:Date.now() });
       peekCache.delete(kind + '_' + u.id);
-      box.querySelector('#ppPrev').src = initialAvatar(u.name, 80);
-      msg('اتشالت — بيرجع الأحرف الأولى','');
-      toast.info('اتشالت');
-      EventBus.publish('users:changed',{ id:u.id });
-      onDone?.();
+      box.querySelector('#ppPrev').src = initialAvatar(u.name, 72);
+      msg('🗑️ اتشالت — بيرجع الأحرف الأولى');
+      toast.info('اتشالت'); EventBus.publish('users:changed', { id:u.id }); onDone?.();
     };
   };
-  openModal({ title:'🖼️ صورة '+u.name, wide:true, submitLabel:false, bodyHtml:'<div></div>', onOpen:render });
+  openModal({ title:'🖼️ صورة ' + u.name, submitLabel:false, bodyHtml:'<div></div>', onOpen:render });
 }
 
-/* ── messaging ── */
 export function openMessageChooser(user, { groupId=null, title='', text='', target='student' } = {}){
   css();
   const me = auth.getCurrentUser();
@@ -309,12 +307,10 @@ export function notifyScheduleChange(g, text){
       type:'warning', priority:'high', meta:{ event:'schedule:changed', refId:g.id, groupId:g.id, section:'home' } });
   }
 }
-
-/* keep the peek cache warm so re-renders show the real photo on the first frame */
 EventBus.subscribe('images:changed', p => {
-  if(!p?.kind || !p.id) { peekCache.clear(); return; }
+  if(!p?.kind || !p.id){ peekCache.clear(); return; }
   const k = p.kind + '_' + p.id;
   if(p.removed) peekCache.delete(k);
   else loadImage(p.kind, p.id).then(src => { if(src) peekCache.set(k, src); }).catch(()=>{});
 });
-EventBus.subscribe('sync:remote', () => { peekCache.clear(); });
+EventBus.subscribe('sync:remote', () => peekCache.clear());
