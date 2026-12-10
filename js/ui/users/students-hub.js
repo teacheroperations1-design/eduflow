@@ -1,398 +1,394 @@
-// Students hub — compact problems strip (incl. DUPLICATES), per-student badge with fix drawer,
-// merge duplicates, review same-name pairs, live duplicate detection while typing, bulk roster.
+// Student registry — errors surfaced per row (grade mismatch / no group / no code / no grade),
+// admin can edit the grade inline, remove from any group, and delete the student.
 import { repo } from '../../core/repo.js';
 import { auth } from '../../core/auth.js';
-import { qrDataURI } from '../../core/qr.js';
+import { EventBus } from '../../core/bus.js';
+import { pageUrl } from '../../core/paths.js';
 import { openModal, textField, selectField, modalNote, validateRequired, esc } from '../components/modal.js';
 import { toast } from '../components/toast.js';
 import { confetti } from '../components/confetti.js';
-import { avatarHTML, openMessageChooser } from '../components/people.js';
-import { createUsersService, findDuplicateStudent, signupLink } from '../../domain/users.js';
-import { groupsInScope, enrollMapFor, enrollStudent, unenrollStudent, getAssignment } from '../../domain/assignments.js';
-import * as health from '../../domain/student-health.js';
-import * as points from '../../domain/points.js';
-import * as attendance from '../../domain/attendance.js';
-import { openStudentProfilePage } from './student-detail.js';
-import { filterBarHTML, bindFilterBar, filterStudents, emptyFilters, STAGES, gradesOf, allGrades } from '../components/filters.js';
+import { avatarHTML, paintAvatars } from '../components/people.js';
+import { STAGES, gradesOf } from '../components/filters.js';
+import { studentGroups, gradeMismatch, removeStudentFromGroup, addStudentToGroup, reconcileStudent, mismatchedStudents, studentsWithoutGrade } from '../../domain/enrollment-guard.js';
+import * as sys from '../../domain/system-health.js';
 
-const CSS = `
-.sh-strip{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 13px;border:1px solid var(--border);border-radius:12px;background:var(--surface);margin-bottom:10px}
-.sh-strip.has-critical{border-color:rgba(239,68,68,.45)}
-.sh-strip.has-warn{border-color:rgba(245,158,11,.4)}
-.sh-strip.is-clean{border-color:rgba(34,197,94,.35)}
-.sh-strip .sh-t{font-size:13px;font-weight:800;display:inline-flex;align-items:center;gap:6px}
-.sh-strip .sh-sp{flex:1}
-.sh-mini{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:99px;font-size:10.5px;font-weight:800;font-family:var(--font-en)}
-.sh-mini.bad{background:rgba(239,68,68,.14);color:var(--danger)}
-.sh-mini.warn{background:rgba(245,158,11,.14);color:var(--warning)}
-.sh-mini.ok{background:rgba(34,197,94,.14);color:var(--success)}
-.sh-drop{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,235px),1fr));gap:7px;max-height:250px;overflow-y:auto;padding:9px;border:1px dashed var(--border);border-radius:12px;background:var(--surface-solid);margin-bottom:10px}
-.sh-card{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:9px;background:var(--surface);font-size:11.5px}
-.sh-card.critical{border-inline-start:3px solid var(--danger)}
-.sh-card.important{border-inline-start:3px solid var(--warning)}
-.sh-card .sh-n{flex:1;min-width:0;font-weight:800}
-.sh-card .sh-c{font-family:var(--font-en);font-weight:800;color:var(--accent)}
-.sh-badge{display:inline-flex;align-items:center;gap:3px;margin-inline-start:6px;padding:1px 7px;border-radius:99px;border:1px solid var(--border);background:var(--surface);font-size:10.5px;cursor:pointer;vertical-align:middle}
-.sh-badge i{font-style:normal;font-family:var(--font-en);font-size:9px;font-weight:800}
-.sh-badge.critical{border-color:rgba(239,68,68,.55);background:rgba(239,68,68,.14);color:var(--danger)}
-.sh-badge.important{border-color:rgba(245,158,11,.5);background:rgba(245,158,11,.14);color:var(--warning)}
-.sh-ok{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;background:rgba(34,197,94,.16);color:var(--success);font-size:9px;font-weight:900;margin-inline-start:6px;vertical-align:middle}
-.sh-row-bad td{background:rgba(239,68,68,.05)}
-.sh-row-warn td{background:rgba(245,158,11,.04)}
-.sh-modalhead{display:flex;align-items:center;gap:12px;margin-bottom:12px}
-.sh-modalhead b{font-size:16px;display:block}
-.sh-fixrow{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface-solid);margin-bottom:7px;flex-wrap:wrap}
-.sh-fixrow.critical{border-inline-start:3px solid var(--danger)}
-.sh-fixrow.important{border-inline-start:3px solid var(--warning)}
-.sh-fico{font-size:16px;flex:none}
-.sh-fmain{flex:1;min-width:150px}
-.sh-fmain b{font-size:13px;display:block;margin-bottom:2px}
-.sh-fact{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-.sh-sel{max-width:190px;padding:6px 9px;font-size:12px}
-.sh-listmodal{max-height:52vh;overflow-y:auto}
-.sh-cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
-.sh-cmpc{border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;background:var(--surface-solid)}
-.sh-cmpc.keep{border-color:rgba(34,197,94,.5);background:rgba(34,197,94,.07)}
-.sh-cmpc b{font-size:13.5px;display:block;margin-bottom:6px}
-.sh-cmpc .r{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;padding:3px 0;border-bottom:1px dashed var(--border)}
-.sh-cmpc .r:last-child{border:none}
-@media (max-width:640px){.sh-sel{max-width:100%;flex:1}.sh-fact{width:100%}.sh-drop,.sh-cmp{grid-template-columns:1fr}}
+const FK='eduflow_sh_filters';
+const DEF={ q:'', grade:'', stage:'', center:'', status:'all', sort:'name' };
+const load=()=>{ try{ return { ...DEF, ...JSON.parse(localStorage.getItem(FK)||'{}'), q:'' }; }catch{ return { ...DEF }; } };
+const state={ f:load(), picked:[], limit:150 };
+const persist=()=>{ try{ const {grade,stage,center,status,sort}=state.f; localStorage.setItem(FK,JSON.stringify({grade,stage,center,status,sort})); }catch{} };
+const num=(v,d=0)=>Number.isFinite(Number(v))?Number(v):d;
+const fmt=n=>Number(n||0).toLocaleString('en-US');
+const digits=s=>String(s??'').replace(/\D/g,'');
+const norm=s=>String(s??'').toLowerCase().replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/\s+/g,' ').trim();
+
+const CSS=`
+.sh{--ink:#04051a;--line:rgba(146,152,255,.2);--line2:rgba(150,164,190,.14);--txt:#f0f3ff;--txt2:#c6cfe8;--mute:#8b97ba;--dim:#606d92;
+ --iris:#7c6df2;--iris2:#a78bfa;--cyan:#22d3ee;--jade:#10b981;--jade2:#34d399;--amber:#f59e0b;--amber2:#fbbf24;--rose:#ef4444;--rose2:#f87171;
+ display:flex;flex-direction:column;gap:14px;font-family:var(--font-ar,'Cairo',sans-serif);color:var(--txt)}
+.sh *{box-sizing:border-box}
+.sh ::-webkit-scrollbar{width:10px;height:10px}
+.sh ::-webkit-scrollbar-track{background:rgba(124,109,242,.08);border-radius:99px;margin:4px}
+.sh ::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--iris),var(--iris2));border-radius:99px;border:2px solid transparent;background-clip:padding-box}
+@keyframes shIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.sh-a{animation:shIn .4s cubic-bezier(.2,.85,.3,1) both}
+.sh-err{display:flex;align-items:center;gap:12px;padding:13px 15px;border-radius:15px;flex-wrap:wrap;
+ background:linear-gradient(120deg,rgba(239,68,68,.14),rgba(245,158,11,.07));border:1px solid rgba(248,113,113,.42)}
+.sh-err .ic{font-size:22px;flex:none}
+.sh-err .tx{flex:1;min-width:180px}
+.sh-err .tx b{display:block;font-size:13px;font-weight:900}
+.sh-err .tx small{display:block;font-size:11px;color:var(--txt2);margin-top:3px;line-height:1.65}
+.sh-err .acts{display:flex;gap:7px;flex-wrap:wrap}
+.sh-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(114px,1fr));gap:10px}
+.sh-k{background:linear-gradient(150deg,rgba(14,19,50,.88),rgba(9,13,36,.74));border:1px solid var(--line);border-radius:14px;padding:14px 10px;text-align:center;position:relative;overflow:hidden}
+.sh-k::before{content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,var(--kh,var(--iris)),var(--kh2,var(--iris2)))}
+.sh-k i{font-style:normal;font-size:18px;display:block}
+.sh-k b{display:block;font-family:'Poppins',monospace;font-size:22px;font-weight:800;color:var(--kh2,var(--iris2));margin-top:4px;line-height:1.1}
+.sh-k span{display:block;font-size:9.5px;color:var(--mute);font-weight:700;margin-top:3px}
+.sh-bar{display:flex;align-items:center;gap:9px;flex-wrap:wrap;background:linear-gradient(135deg,rgba(14,19,50,.85),rgba(9,13,36,.7));border:1px solid var(--line);border-radius:15px;padding:12px 14px}
+.sh-bar input,.sh-bar select{padding:10px 12px;border-radius:11px;border:1px solid var(--line2);background:rgba(4,6,26,.65);color:var(--txt);font-family:inherit;font-size:12.5px;font-weight:700}
+.sh-bar input{flex:2;min-width:180px}
+.sh-bar select{flex:1;min-width:126px;max-width:180px}
+.sh-bar input:focus,.sh-bar select:focus{outline:none;border-color:var(--iris);box-shadow:0 0 0 3px rgba(124,109,242,.16)}
+.sh-chips{display:flex;gap:6px;flex-wrap:wrap}
+.sh-chip{padding:7px 13px;border-radius:99px;border:1px solid var(--line2);background:rgba(4,6,26,.55);color:var(--txt2);font-family:inherit;font-size:11px;font-weight:800;cursor:pointer;transition:.15s;white-space:nowrap}
+.sh-chip:hover{border-color:var(--iris);color:var(--iris2)}
+.sh-chip.on{background:linear-gradient(135deg,var(--iris),#5b4fd6);color:#fff;border-color:transparent}
+.sh-chip .n{font-family:'Poppins',monospace;opacity:.85;margin-inline-start:4px}
+.sh-bulk{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:linear-gradient(120deg,rgba(124,109,242,.14),rgba(34,211,238,.06));border:1px solid rgba(124,109,242,.38);border-radius:14px;padding:11px 14px}
+.sh-all{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:800;cursor:pointer}
+.sh-all input,.sh-pick{width:18px;height:18px;accent-color:var(--iris);cursor:pointer;flex:none}
+.sh-tbl{border:1px solid var(--line);border-radius:15px;overflow:auto;max-height:62vh;background:rgba(4,6,26,.5)}
+.sh-tbl table{width:100%;border-collapse:collapse;font-size:12.5px;min-width:860px}
+.sh-tbl th{background:linear-gradient(180deg,rgba(124,109,242,.22),rgba(124,109,242,.09));padding:11px 10px;text-align:start;font-size:10px;font-weight:800;position:sticky;top:0;z-index:2;white-space:nowrap}
+.sh-tbl td{padding:10px;border-top:1px solid var(--line2);vertical-align:middle}
+.sh-tbl tbody tr:hover td{background:rgba(124,109,242,.06)}
+.sh-tbl tr.bad td{background:rgba(239,68,68,.05)}
+.sh-tbl tr.off td{opacity:.55}
+.sh-p{display:flex;align-items:center;gap:10px;min-width:0}
+.sh-p b{display:block;font-size:13px;font-weight:800;line-height:1.4}
+.sh-p small{display:block;font-size:10px;color:var(--mute);font-family:'Poppins',monospace;margin-top:1px}
+.sh-g{display:inline-flex;align-items:center;gap:4px;font-size:9.5px;font-weight:800;padding:3px 9px;border-radius:99px;margin:1px;background:rgba(150,164,190,.13);color:var(--txt2);border:1px solid var(--line2)}
+.sh-g.bad{background:rgba(239,68,68,.16);color:var(--rose2);border-color:rgba(248,113,113,.4)}
+.sh-g.none{background:rgba(245,158,11,.14);color:var(--amber2);border-color:rgba(251,191,36,.35)}
+.sh-pill{font-size:9.5px;font-weight:800;padding:3px 9px;border-radius:99px;background:rgba(124,109,242,.16);color:var(--iris2);white-space:nowrap;display:inline-block}
+.sh-pill.jade{background:rgba(16,185,129,.16);color:var(--jade2)}
+.sh-pill.amber{background:rgba(245,158,11,.16);color:var(--amber2)}
+.sh-pill.rose{background:rgba(239,68,68,.16);color:var(--rose2)}
+.sh-acts{display:flex;gap:5px;flex-wrap:wrap}
+.sh-b{display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:8px 11px;border-radius:9px;border:none;background:linear-gradient(135deg,var(--iris),#5b4fd6);color:#fff;font-family:inherit;font-size:10.5px;font-weight:800;cursor:pointer;transition:.16s;text-decoration:none!important;white-space:nowrap}
+.sh-b:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(92,79,214,.36)}
+.sh-b.gh{background:rgba(9,13,36,.72);border:1px solid var(--line2);color:var(--txt2)}
+.sh-b.gh:hover{border-color:rgba(167,139,250,.5);color:var(--iris2)}
+.sh-b.amber{background:linear-gradient(135deg,var(--amber2),#d97706);color:#231402}
+.sh-b.rose{background:linear-gradient(135deg,var(--rose2),#b91c1c)}
+.sh-b.jade{background:linear-gradient(135deg,var(--jade2),#059669)}
+.sh-b:disabled{opacity:.42;pointer-events:none}
+.sh-more{display:flex;align-items:center;justify-content:center;gap:11px;padding:13px;font-size:12px;color:var(--mute);flex-wrap:wrap}
+.sh-empty{text-align:center;padding:34px;color:var(--mute);font-size:13px}
+.sh-empty i{font-style:normal;font-size:36px;display:block;margin-bottom:9px}
+.sh-note{border-radius:12px;padding:11px 14px;font-size:11.5px;line-height:1.85;background:rgba(59,130,246,.08);border:1px solid rgba(59,130,246,.26);color:var(--txt2)}
+.sh-note b{color:var(--iris2)}
+.sh-note.amber{background:rgba(245,158,11,.09);border-color:rgba(251,191,36,.3)}
+.sh-note.rose{background:rgba(239,68,68,.08);border-color:rgba(248,113,113,.3)}
+.sh-2{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.sh-f{display:flex;flex-direction:column;gap:5px}
+.sh-f label{font-size:11px;font-weight:800;color:var(--txt2)}
+.sh-f input,.sh-f select{width:100%;padding:11px 13px;border-radius:11px;border:1px solid var(--line2);background:rgba(4,6,26,.7);color:var(--txt);font-family:inherit;font-size:13.5px;font-weight:600}
+.sh-f input:focus,.sh-f select:focus{outline:none;border-color:var(--iris);box-shadow:0 0 0 3px rgba(124,109,242,.16)}
+.sh-grow{display:flex;align-items:center;gap:10px;padding:11px 13px;border-radius:12px;border:1px solid var(--line2);background:rgba(4,6,26,.5);flex-wrap:wrap}
+.sh-grow .gt{flex:1;min-width:130px}
+.sh-grow .gt b{display:block;font-size:12.5px;font-weight:800}
+.sh-grow .gt small{display:block;font-size:10px;color:var(--mute);margin-top:2px}
+@media (max-width:900px){.sh-tbl{max-height:none}}
+@media (max-width:640px){.sh-bar input,.sh-bar select{flex:1 1 100%;max-width:100%}.sh-2{grid-template-columns:1fr}.sh-kpis{grid-template-columns:repeat(2,1fr)}
+ .sh-tbl table,.sh-tbl thead,.sh-tbl tbody,.sh-tbl tr,.sh-tbl td{display:block;width:100%;min-width:0}
+ .sh-tbl thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+ .sh-tbl tr{border:1px solid var(--line);border-radius:13px;padding:11px;margin-bottom:9px}
+ .sh-tbl td{border:none!important;padding:5px 0!important;display:flex;justify-content:space-between;gap:10px;align-items:center}
+ .sh-tbl td[data-th]::before{content:attr(data-th);font-size:10px;font-weight:800;color:var(--mute);flex:none}
+ .sh-acts{width:100%;justify-content:flex-end}}
 `;
-function ensureCss(){ if(document.getElementById('shCssV3')) return; const s = document.createElement('style'); s.id = 'shCssV3'; s.textContent = CSS; document.head.appendChild(s); }
-const svc = () => createUsersService();
-const state = { f: emptyFilters(), problemsOpen: false, onlyIssues: false };
-const digits = s => String(s ?? '').replace(/\D/g, '');
-const siblingsOf = u => { const p = digits(u.parentPhone).slice(-10); return p.length < 10 ? [] : repo.query('users', x => x.role === 'student' && x.id !== u.id && digits(x.parentPhone).slice(-10) === p); };
-const ICON = { critical: '⛔', important: '⚠️' };
+function css(){ if(document.getElementById('shCss')) return; const s=document.createElement('style'); s.id='shCss'; s.textContent=CSS; document.head.appendChild(s); }
 
-export async function mountStudentsHub(el, opts = {}){
-  ensureCss();
-  const user = auth.getCurrentUser();
-  const groups = groupsInScope(user);
-  const { map } = enrollMapFor(user);
-  const all = svc().listStudents({});
-  const audit = health.audit(all);
-  let list = filterStudents(all, state.f, groups);
-  if(state.onlyIssues){ const ids = new Set(audit.rows.map(r => r.student.id)); list = list.filter(s => ids.has(s.id)); }
-  const issueMap = new Map(audit.rows.map(r => [r.student.id, r]));
-  el.innerHTML = `
-    <div class="pg-head"><div><h2>🧑‍🎓 الطلاب</h2><p class="pg-sub">إضافة · كشف مجمّع · رابط · نقل · فحص ودمج المكررين</p></div>
-      <div class="hub-actions"><button class="btn btn-primary btn-sm" data-new>➕ طالب</button><button class="btn btn-info btn-sm" data-bulk>📋 كشف</button><button class="btn btn-ghost btn-sm" data-link>🔗 رابط</button></div></div>
-    <div class="sh-strip ${audit.counts.critical ? 'has-critical' : audit.counts.affected ? 'has-warn' : 'is-clean'}">
-      <span class="sh-t">${audit.counts.affected ? '⚠️ مشاكل البيانات' : '✅ البيانات سليمة'}</span>
-      ${audit.counts.critical ? `<span class="sh-mini bad">${audit.counts.critical} حرج</span>` : ''}
-      ${audit.counts.important ? `<span class="sh-mini warn">${audit.counts.important} مهم</span>` : ''}
-      ${audit.counts.duplicates ? `<span class="sh-mini bad">🔁 ${audit.counts.duplicates} تكرار</span>` : ''}
-      <span class="sh-mini ok">${audit.counts.clean} سليم</span>
-      <span class="sh-sp"></span>
-      ${audit.counts.duplicates ? '<button class="btn btn-danger btn-sm" data-dups>🔁 مراجعة المكررين</button>' : ''}
-      ${audit.counts.affected ? `<button class="btn btn-ghost btn-sm" data-toggle-problems>${state.problemsOpen ? 'إخفاء ▲' : 'تفاصيل ▼'}</button>
-      <button class="btn ${state.onlyIssues ? 'btn-primary' : 'btn-ghost'} btn-sm" data-only-issues>${state.onlyIssues ? 'كل الطلاب' : 'المتأثرين بس'}</button>` : ''}
+function rowsData(){
+  const all=repo.list('groups');
+  return repo.query('users',u=>u.role==='student').map(s=>{
+    const gs=studentGroups(s.id);
+    const bad=gs.filter(g=>gradeMismatch(s,g));
+    const errors=[];
+    if(bad.length) errors.push({ k:'grade', label:`في ${bad.length} مجموعة مش لصفه`, tone:'rose' });
+    if(!gs.length) errors.push({ k:'nogroup', label:'من غير مجموعة', tone:'amber' });
+    if(!s.code) errors.push({ k:'nocode', label:'من غير كود', tone:'rose' });
+    if(!String(s.grade||'').trim()) errors.push({ k:'nograde', label:'من غير صف', tone:'rose' });
+    if(!s.password&&!s.passwordEnc) errors.push({ k:'nopw', label:'من غير باسورد', tone:'amber' });
+    if(s.active===false) errors.push({ k:'off', label:'موقوف', tone:'amber' });
+    return { s, gs, bad, errors, centers:[...new Set(gs.map(g=>g.center).filter(Boolean))], active:s.active!==false };
+  });
+}
+function apply(rows){
+  const f=state.f;
+  let out=rows;
+  if(f.grade) out=out.filter(r=>(r.s.grade||'')===f.grade);
+  if(f.stage) out=out.filter(r=>(r.s.stage||'')===f.stage);
+  if(f.center) out=out.filter(r=>r.centers.includes(f.center));
+  if(f.status==='errors') out=out.filter(r=>r.errors.some(e=>['grade','nocode','nograde'].includes(e.k)));
+  else if(f.status==='grade') out=out.filter(r=>r.bad.length);
+  else if(f.status==='nogroup') out=out.filter(r=>!r.gs.length);
+  else if(f.status==='nograde') out=out.filter(r=>!String(r.s.grade||'').trim());
+  else if(f.status==='off') out=out.filter(r=>!r.active);
+  if(f.q){ const k=norm(f.q); out=out.filter(r=>norm(r.s.name).includes(k)||norm(r.s.code).includes(k)||norm(r.s.legacyCode).includes(k)||String(r.s.phone||'').includes(f.q)||String(r.s.parentPhone||'').includes(f.q)); }
+  const by={ name:(a,b)=>String(a.s.name).localeCompare(String(b.s.name),'ar'),
+    errors:(a,b)=>b.errors.length-a.errors.length,
+    grade:(a,b)=>String(a.s.grade||'').localeCompare(String(b.s.grade||''),'ar'),
+    groups:(a,b)=>a.gs.length-b.gs.length,
+    recent:(a,b)=>num(b.s.createdAt)-num(a.s.createdAt) };
+  return [...out].sort(by[f.sort]||by.name);
+}
+
+export async function mountStudentsHub(el, opts={}){
+  css();
+  const me=opts.user||auth.getCurrentUser();
+  const isAdmin=me?.role==='admin';
+  const all=rowsData();
+  const rows=apply(all);
+  const visible=rows.slice(0,state.limit);
+  const ids=new Set(rows.map(r=>r.s.id));
+  state.picked=state.picked.filter(id=>ids.has(id));
+  const mismatch=all.filter(r=>r.bad.length);
+  const noGrade=all.filter(r=>!String(r.s.grade||'').trim());
+  const noGroup=all.filter(r=>!r.gs.length);
+  const errCount=all.filter(r=>r.errors.some(e=>['grade','nocode','nograde'].includes(e.k))).length;
+  const centersList=[...new Set(repo.list('groups').map(g=>g.center).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar'));
+  const gradesList=[...new Set(all.map(r=>r.s.grade).filter(Boolean))];
+  const counts={ all:all.length, errors:errCount, grade:mismatch.length, nogroup:noGroup.length, nograde:noGrade.length, off:all.filter(r=>!r.active).length };
+
+  el.innerHTML=`<div class="sh">
+    <div class="pg-head"><div><h2>🧑‍🎓 سجل الطلاب</h2><p class="pg-sub">كل طالب وأخطاؤه · عدّل الصف · شيل من مجموعة · احذف</p></div>
+      <div class="hub-row-actions"><button class="sh-b gh" data-csv>⬇️ CSV</button>
+        ${isAdmin?'<button class="sh-b amber" data-reconcile>🔧 تصحيح الاشتراكات</button>':''}</div></div>
+
+    ${mismatch.length||noGrade.length?`<div class="sh-err sh-a"><span class="ic">⛔</span>
+      <div class="tx"><b>${mismatch.length?mismatch.length+' طالب في مجموعة مش لصفه':''}${mismatch.length&&noGrade.length?' · ':''}${noGrade.length?noGrade.length+' طالب من غير صف':''}</b>
+        <small>${mismatch.length?'دوس «✏️ الصف» على الصف وعدّل صف الطالب، أو «🗂️» تشيل الاشتراك الغلط.':''}${noGrade.length?' الطالب من غير صف مش هيتحقق له الضم.':''}</small></div>
+      <div class="acts">${mismatch.length?'<button class="sh-b amber" data-only-grade>👀 اعرض المخالفين</button>':''}
+        ${isAdmin&&mismatch.length?'<button class="sh-b rose" data-fix-all>🔧 شيل الاشتراكات الغلط</button>':''}</div></div>`:''}
+
+    <div class="sh-kpis">
+      ${[['🧑‍🎓',fmt(all.length),'إجمالي','--kh:#7c6df2;--kh2:#a78bfa'],
+         ['⛔',fmt(errCount),'فيهم أخطاء','--kh:#ef4444;--kh2:#f87171'],
+         ['🎓',fmt(mismatch.length),'مجموعة مش لصفه','--kh:#f59e0b;--kh2:#fbbf24'],
+         ['🔗',fmt(noGroup.length),'من غير مجموعة','--kh:#22d3ee;--kh2:#67e8f9'],
+         ['📋',fmt(noGrade.length),'من غير صف','--kh:#ec4899;--kh2:#f9a8d4'],
+         ['⏸️',fmt(counts.off),'موقوف','--kh:#94a3b8;--kh2:#cbd5e1']]
+        .map(([i,v,l,st],k)=>`<div class="sh-k sh-a" style="${st};animation-delay:${k*40}ms"><i>${i}</i><b>${v}</b><span>${l}</span></div>`).join('')}
     </div>
-    ${state.problemsOpen && audit.counts.affected ? `<div class="sh-drop">${audit.groups.map(g => `<div class="sh-card ${g.level}">
-      <span>${ICON[g.level]}</span><span class="sh-n">${esc(g.label)}</span><span class="sh-c">${g.students.length}</span>
-      ${health.BULKABLE[g.key] ? `<button class="btn btn-primary btn-sm" data-bulk-fix="${esc(g.key)}">🔧</button>` : ''}
-      <button class="btn btn-ghost btn-sm" data-list-issue="${esc(g.key)}">👀</button></div>`).join('')}</div>` : ''}
-    ${filterBarHTML(state.f, { placeholder: '🔎 اسم / كود / موبايل…', groups })}
-    <div class="hub-meta"><span class="chip num fb-count">${list.length}</span> طالب${state.onlyIssues ? ' (المتأثرين)' : ''}</div>
-    ${list.length ? `<div class="table-wrap"><table><thead><tr><th>الطالب</th><th>الصف</th><th>الموبايل</th><th>ولي الأمر</th><th>مجموعات</th><th>نقاط</th><th>حضور</th><th>إجراءات</th></tr></thead>
-      <tbody>${list.map(u => {
-        const gs = (map[u.id] || []).map(id => repo.get('groups', id)).filter(Boolean);
-        const sib = siblingsOf(u); const st = attendance.studentMonthStats(u.id);
-        const h = issueMap.get(u.id);
-        const isDup = h?.issues.some(i => i.key === 'dupStudent' || i.key === 'dupCode');
-        return `<tr class="${h?.level === 'critical' ? 'sh-row-bad' : h?.level === 'important' ? 'sh-row-warn' : ''}">
-          <td data-th="الطالب"><div class="hub-person">${avatarHTML(u, { size: 36 })}<div><b>${esc(u.name)}</b>
-            <span class="num hub-code">${esc(u.code || 'مفيش كود')}</span>
-            ${h ? `<button class="sh-badge ${h.level}" data-health="${esc(u.id)}" title="${esc(h.issues.map(i => i.label).join(' · '))}">${isDup ? '🔁' : ICON[h.level]}<i>${h.issues.length}</i></button>` : '<span class="sh-ok">✓</span>'}
-            ${sib.length ? `<span class="chip ok hub-sib">👨‍👩‍👧 ${sib.length}</span>` : ''}</div></div></td>
-          <td data-th="الصف">${esc(u.grade || '—')}</td><td data-th="الموبايل"><span class="num">${esc(u.phone || '—')}</span></td>
-          <td data-th="ولي الأمر"><span class="num">${esc(u.parentPhone || '—')}</span></td>
-          <td data-th="مجموعات">${gs.map(g => `<span class="chip">${esc(g.name)}</span>`).join(' ') || '<span class="chip bad">مفيش</span>'}</td>
-          <td data-th="نقاط"><b class="num">${points.pointsBalance(u.id)}</b></td><td data-th="حضور"><b class="num">${st.pct}%</b></td>
-          <td data-th="إجراءات"><div class="hub-row-actions">
-            <button class="btn btn-primary btn-sm" data-profile="${esc(u.id)}">📂</button>
-            <button class="btn btn-ghost btn-sm" data-details="${esc(u.id)}">تفاصيل</button>
-            <button class="btn btn-ghost btn-sm" data-msg="${esc(u.id)}">💬</button>
-            <button class="btn btn-ghost btn-sm" data-edit="${esc(u.id)}">✏️</button>
-            <button class="btn btn-ghost btn-sm" data-qr="${esc(u.id)}">QR</button>
-          </div></td></tr>`;
-      }).join('')}</tbody></table></div>` : '<div class="card empty"><span class="ico">🧑‍🎓</span>مفيش طلاب بالفلاتر دي.</div>'}`;
 
-  bindFilterBar(el, state.f, () => mountStudentsHub(el, opts));
-  const rerender = () => mountStudentsHub(el, opts);
-  el.querySelector('[data-toggle-problems]')?.addEventListener('click', () => { state.problemsOpen = !state.problemsOpen; rerender(); });
-  el.querySelector('[data-only-issues]')?.addEventListener('click', () => { state.onlyIssues = !state.onlyIssues; rerender(); });
-  el.querySelector('[data-dups]')?.addEventListener('click', () => duplicatesModal(audit, rerender));
-  el.querySelector('[data-new]').onclick = () => openStudentEditor({ onDone: rerender });
-  el.querySelector('[data-bulk]').onclick = () => openBulkRoster({ onDone: rerender });
-  el.querySelector('[data-link]').onclick = () => openLinkModal(groups);
-  el.querySelectorAll('[data-health]').forEach(b => b.onclick = () => healthModal(b.dataset.health, rerender));
-  el.querySelectorAll('[data-profile]').forEach(b => b.onclick = () => openStudentProfilePage(b.dataset.profile));
-  el.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => openStudentEditor({ id: b.dataset.edit, onDone: rerender }));
-  el.querySelectorAll('[data-details]').forEach(b => b.onclick = async () => { const m = await import('./student-detail.js'); m.openStudentDetail(b.dataset.details, { onChanged: rerender }); });
-  el.querySelectorAll('[data-msg]').forEach(b => b.onclick = () => { const s = repo.get('users', b.dataset.msg); const g = groups.find(x => (x.studentIds || []).includes(s.id)); openMessageChooser(s, { groupId: g?.id || null }); });
-  el.querySelectorAll('[data-qr]').forEach(b => b.onclick = () => openQr(b.dataset.qr));
-  el.querySelectorAll('[data-bulk-fix]').forEach(b => b.onclick = () => {
-    const key = b.dataset.bulkFix;
-    const g = audit.groups.find(x => x.key === key);
-    openModal({ title: '🔧 ' + health.BULKABLE[key], bodyHtml: modalNote('هيتطبّق على <b class="num">' + g.students.length + '</b> طالب. الأكواد القديمة بتتحفظ فالباركودات تفضل شغالة.'), submitLabel: 'نفّذ',
-      onSubmit: (d, close) => { const n = health.bulkFix(key, g.students); close(true); toast.success('اتصلّح ' + n + ' ✅'); rerender(); } });
+    <div class="sh-chips">
+      ${[['all','الكل',counts.all],['errors','⛔ فيهم أخطاء',counts.errors],['grade','🎓 مش لصفه',counts.grade],['nogroup','🔗 من غير مجموعة',counts.nogroup],['nograde','📋 من غير صف',counts.nograde],['off','⏸️ موقوف',counts.off]]
+        .map(([k,l,n])=>`<button class="sh-chip ${state.f.status===k?'on':''}" data-st="${k}">${l}<span class="n">${n}</span></button>`).join('')}
+    </div>
+
+    <div class="sh-bar">
+      <input id="shQ" placeholder="🔎 اسم ثلاثي / كود / موبايل…" value="${esc(state.f.q)}">
+      <select id="shGrade"><option value="">🎓 كل الصفوف</option>${gradesList.map(g=>`<option ${state.f.grade===g?'selected':''}>${esc(g)}</option>`).join('')}</select>
+      <select id="shStage"><option value="">كل المراحل</option>${STAGES.map(s=>`<option ${state.f.stage===s?'selected':''}>${esc(s)}</option>`).join('')}</select>
+      <select id="shCenter"><option value="">🏢 كل السناتر</option>${centersList.map(c=>`<option ${state.f.center===c?'selected':''}>${esc(c)}</option>`).join('')}</select>
+      <select id="shSort"><option value="name">الاسم</option><option value="errors" ${state.f.sort==='errors'?'selected':''}>الأكثر أخطاء</option><option value="grade" ${state.f.sort==='grade'?'selected':''}>الصف</option><option value="groups" ${state.f.sort==='groups'?'selected':''}>الأقل مجموعات</option><option value="recent" ${state.f.sort==='recent'?'selected':''}>الأحدث</option></select>
+      <button class="sh-b gh" data-clear>↩️ مسح</button>
+    </div>
+
+    ${rows.length?`<div class="sh-bulk">
+      <label class="sh-all"><input type="checkbox" id="shAll" ${state.picked.length&&state.picked.length===rows.length?'checked':''}><span>تحديد الكل (${fmt(rows.length)})</span></label>
+      <span class="sh-pill">${state.picked.length} محدّد</span><span style="flex:1"></span>
+      ${state.picked.length&&isAdmin?`<button class="sh-b amber" data-bulk-grade>🎓 غيّر الصف</button>`:''}
+    </div>`:''}
+
+    ${visible.length?`<div class="sh-tbl"><table><thead><tr>
+      ${isAdmin?'<th></th>':''}<th>الطالب</th><th>الصف</th><th>المجموعات</th><th>الأخطاء</th><th>الحالة</th><th>إجراءات</th>
+    </tr></thead><tbody>${visible.map(r=>rowHTML(r,isAdmin)).join('')}</tbody></table>
+    ${rows.length>visible.length?`<div class="sh-more">معروض ${fmt(visible.length)} من ${fmt(rows.length)}<button class="sh-b gh" data-more>⬇️ 150 كمان</button></div>`:''}</div>`
+      :'<div class="sh-tbl"><div class="sh-empty"><i>🔎</i>مفيش طالب مطابق للفلاتر</div></div>'}
+  </div>`;
+
+  const re=()=>mountStudentsHub(el,opts);
+  const setF=(k,v)=>{ state.f[k]=v; state.picked=[]; state.limit=150; persist(); re(); };
+  let t=0;
+  const qi=el.querySelector('#shQ');
+  qi.oninput=()=>{ clearTimeout(t); const v=qi.value,c=qi.selectionStart; t=setTimeout(()=>{ state.f.q=v; state.limit=150; re(); const n=el.querySelector('#shQ'); if(n){n.focus();try{n.setSelectionRange(c,c);}catch{}} },220); };
+  el.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>setF('status',b.dataset.st));
+  el.querySelector('#shGrade').onchange=e=>setF('grade',e.target.value);
+  el.querySelector('#shStage').onchange=e=>setF('stage',e.target.value);
+  el.querySelector('#shCenter').onchange=e=>setF('center',e.target.value);
+  el.querySelector('#shSort').onchange=e=>setF('sort',e.target.value);
+  el.querySelector('[data-clear]').onclick=()=>{ state.f={...DEF}; state.picked=[]; state.limit=150; persist(); re(); };
+  el.querySelector('[data-more]')?.addEventListener('click',()=>{ state.limit+=150; re(); });
+  el.querySelector('[data-only-grade]')?.addEventListener('click',()=>setF('status','grade'));
+  el.querySelector('#shAll')?.addEventListener('change',e=>{ state.picked=e.target.checked?rows.map(r=>r.s.id):[]; re(); });
+  el.querySelectorAll('[data-pick]').forEach(i=>i.onchange=()=>{ const id=i.dataset.pick,k=state.picked.indexOf(id); k>=0?state.picked.splice(k,1):state.picked.push(id); re(); });
+  el.querySelectorAll('[data-grade-edit]').forEach(b=>b.onclick=()=>gradeModal(b.dataset.gradeEdit,re));
+  el.querySelectorAll('[data-groups]').forEach(b=>b.onclick=()=>groupsModal(b.dataset.groups,re));
+  el.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>deleteModal(b.dataset.del,re));
+  el.querySelector('[data-bulk-grade]')?.addEventListener('click',()=>bulkGradeModal([...state.picked],()=>{ state.picked=[]; re(); }));
+  el.querySelector('[data-reconcile]')?.addEventListener('click',()=>{
+    openModal({ title:'🔧 تصحيح الاشتراكات', bodyHtml:modalNote('هيتم مسح الاشتراكات اليتيمة وتنظيف منصب الليدر لأي طالب مش في المجموعة.'), submitLabel:'صلّح',
+      onSubmit:(d,close)=>{ let n=0; for(const r of all){ const x=reconcileStudent(r.s.id); n+=x.orphanEnrollments+x.leaderCleared; }
+        close(true); confetti(80); toast.success(n?'اتصلّح '+n+' عنصر ✅':'كل حاجة سليمة'); re(); }});
   });
-  el.querySelectorAll('[data-list-issue]').forEach(b => b.onclick = () => {
-    const g = audit.groups.find(x => x.key === b.dataset.listIssue);
-    openModal({ title: ICON[g.level] + ' ' + g.label, wide: true, submitLabel: false,
-      bodyHtml: modalNote(g.why) + `<div class="sh-listmodal">${g.students.map(s => `<div class="hub-line"><span class="hub-person">${avatarHTML(s, { size: 30 })}<span><b>${esc(s.name)}</b><div class="hub-muted num">${esc(s.code || 'مفيش كود')} · ${esc(s.grade || '—')}</div></span></span>
-        <button class="btn btn-primary btn-sm" data-open-fix="${esc(s.id)}">🔧 حل</button></div>`).join('')}</div>`,
-      onOpen: R => R.querySelectorAll('[data-open-fix]').forEach(x => x.onclick = () => { R.closest('.efx-backdrop').querySelector('.efx-x').click(); healthModal(x.dataset.openFix, rerender); }) });
+  el.querySelector('[data-fix-all]')?.addEventListener('click',()=>{
+    const rows2=mismatchedStudents();
+    openModal({ title:'🔧 شيل الاشتراكات الغلط', bodyHtml:modalNote(`هيتم شيل <b>${rows2.length}</b> اشتراك من مجموعات مش لصف الطالب. الدفعات والحضور بيفضلوا في السجل.`), submitLabel:'شيل',
+      onSubmit:(d,close)=>{ let n=0; for(const r of rows2){ try{ removeStudentFromGroup(r.student.id,r.group.id); n++; }catch{} }
+        close(true); confetti(90); toast.success('اتشال '+n+' اشتراك ✅'); re(); }});
   });
-}
-/* ---------- duplicates review ---------- */
-function duplicatesModal(audit, onDone){
-  const dupGroups = audit.groups.filter(g => g.key === 'dupStudent' || g.key === 'dupCode');
-  const pairs = [];
-  const seen = new Set();
-  for(const g of dupGroups) for(const s of g.students){
-    const issues = health.issuesOf(s, { dupIndex: health.buildDupIndex(repo.query('users', u => u.role === 'student')) });
-    for(const i of issues.filter(x => x.key === 'dupStudent' || x.key === 'dupCode')){
-      const others = repo.query('users', u => u.role === 'student' && u.id !== s.id && (String(u.code || '').toUpperCase() === String(s.code || '').toUpperCase() || (u.name === s.name && digits(u.parentPhone).slice(-10) === digits(s.parentPhone).slice(-10))));
-      for(const o of others){
-        const key = [s.id, o.id].sort().join('|');
-        if(seen.has(key)) continue;
-        seen.add(key); pairs.push([s, o]);
-      }
-    }
-  }
-  openModal({ title: '🔁 مراجعة المكررين', wide: true, submitLabel: false,
-    bodyHtml: pairs.length ? modalNote('اختار أنهي حساب <b>يفضل</b> — التاني هتتنقل كل بياناته له (مجموعات · دفعات · نقاط · حضور · امتحانات) وبعدين يتمسح. <b>الأكواد الاتنين بيتحفظوا فالباركودات تفضل شغالة.</b>') +
-      `<div class="sh-listmodal">${pairs.map(([a, b], i) => `<div class="sh-fixrow critical"><div class="sh-fmain"><b>${esc(a.name)}</b><div class="hub-muted num">${esc(a.code || 'بدون كود')} ⇄ ${esc(b.code || 'بدون كود')}</div></div>
-        <button class="btn btn-primary btn-sm" data-pair="${esc(a.id)}|${esc(b.id)}">🔀 دمج</button></div>`).join('')}</div>`
-      : modalNote('مفيش أزواج مكررة واضحة — راجع «اسم مطابق» من بانل المشاكل.'),
-    onOpen: R => R.querySelectorAll('[data-pair]').forEach(x => x.onclick = () => { const [a, b] = x.dataset.pair.split('|'); R.closest('.efx-backdrop').querySelector('.efx-x').click(); mergeModal(a, b, onDone); }) });
-}
-function mergeModal(aId, bId, onDone){
-  const a = repo.get('users', aId), b = repo.get('users', bId);
-  const gsOf = id => repo.query('groups', g => (g.studentIds || []).includes(id));
-  const payOf = id => repo.query('payments', p => p.studentId === id).reduce((s, p) => s + Number(p.amount || 0), 0);
-  const card = (s, keep) => `<div class="sh-cmpc ${keep ? 'keep' : ''}">
-    <b>${keep ? '✅ هيفضل' : '🗑️ هيتمسح'} — ${esc(s.name)}</b>
-    <div class="r"><span>الكود</span><b class="num">${esc(s.code || '—')}</b></div>
-    <div class="r"><span>الصف</span><b>${esc(s.grade || '—')}</b></div>
-    <div class="r"><span>ولي الأمر</span><b class="num">${esc(s.parentPhone || '—')}</b></div>
-    <div class="r"><span>مجموعات</span><b class="num">${gsOf(s.id).length}</b></div>
-    <div class="r"><span>مدفوعات</span><b class="num">${payOf(s.id)} ج</b></div>
-    <div class="r"><span>نقاط</span><b class="num">${points.pointsBalance(s.id)}</b></div>
-    <div class="r"><span>حضور</span><b class="num">${attendance.studentAllStats(s.id).pct}%</b></div></div>`;
-  let keep = aId;
-  openModal({ title: '🔀 دمج طالبين', wide: true, submitLabel: 'ادمج ✅',
-    bodyHtml: modalNote('اختار الحساب اللي هيفضل. كل بيانات التاني هتتنقل له والأكواد الاتنين هتتحفظ.') +
-      `<div class="sh-cmp" id="mgCmp">${card(a, true)}${card(b, false)}</div>
-      <div class="hub-row-actions"><button class="btn btn-ghost btn-sm" type="button" data-swap>🔄 اعكس</button></div>`,
-    onOpen: R => {
-      R.querySelector('[data-swap]').onclick = () => { keep = keep === aId ? bId : aId; R.querySelector('#mgCmp').innerHTML = card(a, keep === aId) + card(b, keep === bId); };
-    },
-    onSubmit: (d, close) => {
-      const dup = keep === aId ? bId : aId;
-      const res = health.mergeDuplicate(keep, dup);
-      close(true); confetti(110); toast.success('اتدمج ✅ واتنقل ' + res.moved + ' سجل'); onDone?.();
-    } });
-}
-/* ---------- per-student drawer ---------- */
-function healthModal(sid, onDone){
-  const render = R => {
-    const s = repo.get('users', sid); if(!s) return;
-    const all = repo.query('users', u => u.role === 'student');
-    const issues = health.issuesOf(s, { dupIndex: health.buildDupIndex(all) });
-    const groups = groupsInScope(auth.getCurrentUser());
-    const box = R.querySelector('.efx-body') || R;
-    box.innerHTML = `
-      <div class="sh-modalhead">${avatarHTML(s, { size: 46 })}<div><b>${esc(s.name)}</b><div class="hub-muted num">${esc(s.code || 'مفيش كود')} · ${esc(s.grade || '—')}</div></div></div>
-      ${issues.length ? issues.map(i => `<div class="sh-fixrow ${i.level}">
-        <span class="sh-fico">${ICON[i.level]}</span>
-        <div class="sh-fmain"><b>${esc(i.label)}</b><div class="hub-muted">${esc(i.why)}</div></div>
-        <div class="sh-fact">
-          ${i.action.kind === 'fix' ? `<button class="btn btn-primary btn-sm" data-fix="${esc(i.action.fix)}">${esc(i.action.label)}</button>`
-            : i.action.kind === 'merge' ? `<button class="btn btn-danger btn-sm" data-merge="${esc(s.id)}">🔀 دمج</button>`
-            : i.action.kind === 'review' ? `<button class="btn btn-ghost btn-sm" data-review="${esc(s.id)}">👀 راجع</button>`
-            : i.action.kind === 'enroll' ? `<select class="input sh-sel" id="shEnroll">${groups.map(g => `<option value="${esc(g.id)}">${esc(g.name)} · ${esc(g.grade || '')}</option>`).join('')}</select><button class="btn btn-primary btn-sm" data-enroll>ضمّ</button>`
-            : i.action.kind === 'field' ? (i.action.type === 'grade'
-              ? `<select class="input sh-sel" id="shField">${allGrades().map(g => `<option ${g === s.grade ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select><button class="btn btn-primary btn-sm" data-field="${esc(i.action.field)}">حفظ</button>`
-              : `<input class="input sh-sel" id="shField" value="${esc(s[i.action.field] || '')}"><button class="btn btn-primary btn-sm" data-field="${esc(i.action.field)}">حفظ</button>`)
-            : ''}
-        </div></div>`).join('') : '<div class="empty" style="padding:16px">🎉 بياناته كاملة وسليمة</div>'}
-      <div class="hub-row-actions" style="margin-top:12px">
-        <button class="btn btn-ghost btn-sm" data-full-profile>📂 الملف الكامل</button>
-        <button class="btn btn-ghost btn-sm" data-edit-student>✏️ تعديل</button>
-        <button class="btn btn-ghost btn-sm" data-refresh-health>🔄</button>
-      </div>`;
-    const close = () => R.closest('.efx-backdrop')?.querySelector('.efx-x')?.click();
-    box.querySelectorAll('[data-fix]').forEach(b => b.onclick = () => { try { toast.success(health.applyFix(sid, b.dataset.fix)); render(R); onDone?.(); } catch(e){ toast.error(e.message); } });
-    box.querySelector('[data-enroll]')?.addEventListener('click', () => { try { toast.success(health.applyFix(sid, 'enroll', box.querySelector('#shEnroll').value)); render(R); onDone?.(); } catch(e){ toast.error(e.message); } });
-    box.querySelectorAll('[data-field]').forEach(b => b.onclick = () => { try { toast.success(health.applyFix(sid, b.dataset.field, box.querySelector('#shField').value)); render(R); onDone?.(); } catch(e){ toast.error(e.message); } });
-    box.querySelector('[data-merge]')?.addEventListener('click', () => {
-      const others = all.filter(x => x.id !== sid && (String(x.code || '').toUpperCase() === String(s.code || '').toUpperCase() || (x.name === s.name && digits(x.parentPhone).slice(-10) === digits(s.parentPhone).slice(-10))));
-      if(!others.length) return toast.info('مفيش طالب تاني مطابق');
-      close(); mergeModal(sid, others[0].id, onDone);
-    });
-    box.querySelector('[data-review]')?.addEventListener('click', () => {
-      const others = all.filter(x => x.id !== sid && x.name === s.name);
-      if(!others.length) return toast.info('مفيش مطابقة');
-      close(); mergeModal(sid, others[0].id, onDone);
-    });
-    box.querySelector('[data-full-profile]')?.addEventListener('click', () => openStudentProfilePage(sid));
-    box.querySelector('[data-edit-student]')?.addEventListener('click', () => { close(); openStudentEditor({ id: sid, onDone }); });
-    box.querySelector('[data-refresh-health]')?.addEventListener('click', () => render(R));
+  el.querySelector('[data-csv]').onclick=()=>{
+    const head=['الاسم','الكود','كود قديم','المرحلة','الصف','موبايل','ولي الأمر','المجموعات','مجموعات مش لصفه','الأخطاء','الحالة'];
+    const body=rows.map(r=>[r.s.name,r.s.code||'',r.s.legacyCode||'',r.s.stage||'',r.s.grade||'',r.s.phone||'',r.s.parentPhone||'',
+      r.gs.map(g=>g.name).join(' | '),r.bad.map(g=>g.name).join(' | '),r.errors.map(e=>e.label).join(' | '),r.active?'نشط':'موقوف']);
+    const csv='\uFEFF'+[head,...body].map(x=>x.map(c=>'"'+String(c??'').replace(/"/g,'""')+'"').join(',')).join('\n');
+    const u=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+    const a=document.createElement('a'); a.href=u; a.download='eduflow-students-'+new Date().toISOString().slice(0,10)+'.csv'; a.click();
+    setTimeout(()=>URL.revokeObjectURL(u),1400); toast.success('اتنزّل '+rows.length+' طالب ⬇️');
   };
-  openModal({ title: '🔧 مشاكل ونقص البيانات', wide: true, submitLabel: false, bodyHtml: '<div></div>', onOpen: render });
+  paintAvatars(el).catch(()=>{});
 }
-/* ---------- editor ---------- */
-function dupCandidates({ name, phone, parentPhone }){
-  const out = [];
-  const d = findDuplicateStudent({ name, phone, parentPhone });
-  if(!d) return out;
-  if(d.student) out.push({ s: d.student, why: d.level === 'phone' ? 'نفس موبايل الطالب' : d.level === 'grandfather' ? 'نفس الاسم لحد الجد' : 'نفس الاسم والأب' });
-  else if(d.candidates) d.candidates.slice(0, 6).forEach(s => out.push({ s, why: 'اسم مطابق' }));
-  else if(d.siblings && name?.trim().length >= 3) d.siblings.slice(0, 6).forEach(s => out.push({ s, why: 'نفس رقم ولي الأمر (أخ محتمل)' }));
-  return out;
+function rowHTML(r,isAdmin){
+  const s=r.s;
+  const pick=isAdmin?`<td><input type="checkbox" class="sh-pick" data-pick="${esc(s.id)}" ${state.picked.includes(s.id)?'checked':''}></td>`:'';
+  const errs=r.errors.length?r.errors.map(e=>`<span class="sh-pill ${e.tone}">${esc(e.label)}</span>`).join(' '):'<span class="sh-pill jade">سليم</span>';
+  const groups=r.gs.length?r.gs.slice(0,3).map(g=>`<span class="sh-g ${gradeMismatch(s,g)?'bad':''}">${esc(g.name)}${gradeMismatch(s,g)?' ⚠️':''}</span>`).join('')+(r.gs.length>3?`<span class="sh-g">+${r.gs.length-3}</span>`:''):'<span class="sh-g none">مفيش مجموعة</span>';
+  return `<tr class="${r.bad.length?'bad':''} ${!r.active?'off':''}">${pick}
+    <td data-th="الطالب"><div class="sh-p">${avatarHTML(s,{size:36})}<div><b>${esc(s.name)}</b><small>${esc(s.code||'مفيش كود')}${s.legacyCode?' · '+esc(s.legacyCode):''}</small></div></div></td>
+    <td data-th="الصف">${esc(s.grade||'—')}${!s.grade?' <span class="sh-pill rose">ناقص</span>':''}</td>
+    <td data-th="المجموعات">${groups}</td>
+    <td data-th="الأخطاء">${errs}</td>
+    <td data-th="الحالة"><span class="sh-pill ${r.active?'jade':'amber'}">${r.active?'نشط':'موقوف'}</span></td>
+    <td data-th="إجراءات"><div class="sh-acts">
+      ${isAdmin?`<button class="sh-b amber" data-grade-edit="${esc(s.id)}">✏️ الصف</button>`:''}
+      <button class="sh-b gh" data-groups="${esc(s.id)}">🗂️</button>
+      <a class="sh-b gh" href="${pageUrl('student-profile.html')}?id=${encodeURIComponent(s.id)}" target="_blank" rel="noopener">📂</a>
+      ${isAdmin?`<button class="sh-b rose" data-del="${esc(s.id)}">🗑️</button>`:''}
+    </div></td></tr>`;
 }
-const readForm = R => ({ name: R.querySelector('#f_name').value, phone: R.querySelector('#f_phone').value, parentPhone: R.querySelector('#f_parentPhone').value });
-function paintDup(R, editing){
-  const box = R.querySelector('#dupList'), hint = R.querySelector('#dupHint');
-  const cands = editing ? [] : dupCandidates(readForm(R));
-  if(!box) return;
-  if(!cands.length){ box.innerHTML = ''; if(hint) hint.innerHTML = editing ? '✏️ وضع التعديل — الحفظ هيحدّث بياناته.' : '✅ مفيش تكرار.'; return; }
-  if(hint) hint.innerHTML = '⚠️ في طلاب مطابقين — دوس على أي واحد تتملي بياناته وتعدّل:';
-  box.innerHTML = cands.map(c => `<button type="button" class="dup-chip" data-dup="${esc(c.s.id)}"><span class="avatar" style="width:24px;height:24px;font-size:10px">${esc((c.s.name || '?')[0])}</span><b>${esc(c.s.name)}</b><small class="num">${esc(c.s.code || '')}</small><em>${esc(c.why)}</em></button>`).join('');
-  box.querySelectorAll('[data-dup]').forEach(b => b.onclick = () => loadIntoForm(R, repo.get('users', b.dataset.dup)));
-}
-function loadIntoForm(R, s){
-  if(!s) return;
-  R.dataset.editing = s.id;
-  R.querySelector('#f_name').value = s.name || '';
-  R.querySelector('#f_phone').value = s.phone || '';
-  R.querySelector('#f_parentPhone').value = s.parentPhone || '';
-  const pn = R.querySelector('#f_parentName'); if(pn) pn.value = s.parentName || '';
-  const st = R.querySelector('#f_stage'); if(st && s.stage){ st.value = s.stage; st.onchange?.(); }
-  const gr = R.querySelector('#f_grade'); if(gr && s.grade) gr.value = s.grade;
-  const banner = R.querySelector('#editBanner');
-  if(banner){ banner.hidden = false; banner.innerHTML = `✏️ <b>بتعدل طالب موجود:</b> ${esc(s.name)} (<span class="num">${esc(s.code || '')}</span>)`; }
-  paintDup(R, true);
-  toast.info('اتملّت بيانات ' + s.name);
-}
-export function openStudentEditor({ id, onDone } = {}){
-  const u = id ? repo.get('users', id) : null;
-  const user = auth.getCurrentUser();
-  const teacher = user.role === 'assistant' ? repo.get('users', getAssignment(user.id)) : (user.role === 'teacher' ? user : null);
-  const all = groupsInScope(user);
-  const selected = u ? all.filter(g => (g.studentIds || []).includes(u.id)).map(g => g.id) : [];
-  let stage = u?.stage || 'ثانوي';
-  openModal({
-    title: u ? '✏️ تعديل طالب' : '➕ إضافة كطالب جديد', wide: true, submitLabel: u ? 'حفظ التعديلات' : 'إنشاء الطالب',
-    bodyHtml: `<div class="sm-banner" id="editBanner" ${u ? '' : 'hidden'}>${u ? '✏️ <b>بتعدل:</b> ' + esc(u.name) : ''}</div>
-      ${textField('الاسم الكامل (ثلاثي) *', 'name', 'text', u?.name || '', true)}
-      <div class="rg-two">${textField('هاتف ولي الأمر *', 'parentPhone', 'tel', u?.parentPhone || '', true)}${textField('هاتف الطالب (اختياري)', 'phone', 'tel', u?.phone || '')}</div>
-      <div class="rg-two">${textField('اسم ولي الأمر', 'parentName', 'text', u?.parentName || '')}${textField('الكود القديم المطبوع', 'legacyCode', 'text', u?.legacyCode || '')}</div>
-      <div class="sm-block"><div class="sm-btitle">🎓 بيانات الطالب</div>
-        <div class="rg-two">${selectField('المرحلة', 'stage', STAGES, stage)}${selectField('الصف', 'grade', gradesOf(stage), u?.grade || gradesOf(stage)[0])}</div></div>
-      ${teacher ? `<div class="sm-teacher">🔗 مربوط بالأستاذ: <b>${esc(teacher.name)}</b></div>` : ''}
-      <div class="sm-block"><div class="sm-btitle">👥 المجموعات المطابقة</div><div class="sm-glist" id="smGroups"></div></div>
-      <div class="gh-rule" id="dupHint"></div><div class="dup-list" id="dupList"></div>`,
-    onOpen: R => {
-      if(u) R.dataset.editing = u.id;
-      const stageSel = R.querySelector('#f_stage'), gradeSel = R.querySelector('#f_grade'), box = R.querySelector('#smGroups');
-      const paintGroups = () => {
-        const list = all.filter(g => g.stage === stageSel.value);
-        box.innerHTML = list.length ? list.map(g => `<button type="button" class="sm-chip ${selected.includes(g.id) ? 'on' : ''}" data-gchip="${esc(g.id)}">${esc(g.name)} · ${esc(g.grade || '')} · ${esc(g.center || '')}</button>`).join('') : '<span class="hub-muted">مفيش مجموعات للمرحلة دي</span>';
-        box.querySelectorAll('[data-gchip]').forEach(c => c.onclick = () => { const gid = c.dataset.gchip; const i = selected.indexOf(gid); i >= 0 ? selected.splice(i, 1) : selected.push(gid); c.classList.toggle('on', selected.includes(gid)); });
-      };
-      stageSel.onchange = () => { const gs = gradesOf(stageSel.value), cur = gradeSel.value; gradeSel.innerHTML = gs.map(g => `<option ${g === cur ? 'selected' : ''}>${esc(g)}</option>`).join(''); paintGroups(); };
-      paintGroups();
-      ['#f_name', '#f_phone', '#f_parentPhone'].forEach(sel => R.querySelector(sel).addEventListener('input', () => paintDup(R, !!R.dataset.editing)));
-      paintDup(R, !!R.dataset.editing);
+function gradeModal(sid,done){
+  const s=repo.get('users',sid);
+  if(!s){ toast.error('الطالب مش موجود'); return; }
+  const gs=studentGroups(sid);
+  const bad=gs.filter(g=>gradeMismatch(s,g));
+  openModal({ title:'✏️ صف الطالب — '+s.name, wide:true, submitLabel:'💾 حفظ الصف',
+    bodyHtml:`<div class="sh">
+      ${bad.length?`<div class="sh-note rose">⛔ الطالب حالياً في <b>${bad.length}</b> مجموعة مش لصفه: ${bad.map(g=>esc(g.name)+' ('+esc(g.grade||'')+ ')').join(' · ')}</div>`:''}
+      <div class="sh-2">
+        <div class="sh-f"><label>المرحلة</label><select id="gmStage">${STAGES.map(x=>`<option ${s.stage===x?'selected':''}>${esc(x)}</option>`).join('')}</select></div>
+        <div class="sh-f"><label>الصف</label><select id="gmGrade">${gradesOf(s.stage||'ثانوي').map(g=>`<option ${s.grade===g?'selected':''}>${esc(g)}</option>`).join('')}</select></div>
+      </div>
+      <label class="sh-all" style="padding:11px 13px;border:1px solid var(--line2);border-radius:11px;background:rgba(4,6,26,.5)">
+        <input type="checkbox" id="gmStrip" ${bad.length?'checked':''}><span>شيل الطالب من المجموعات اللي مش لصفه الجديد (${bad.length})</span></label>
+      <div class="sh-note">تغيير الصف بيأثر على الضم والحضور والتحصيلة. الدفعات القديمة بتفضل في السجل.</div>
+    </div>`,
+    onOpen:R=>{
+      const st=R.querySelector('#gmStage'), gr=R.querySelector('#gmGrade');
+      st.onchange=()=>{ gr.innerHTML=gradesOf(st.value).map(g=>`<option>${esc(g)}</option>`).join(''); };
     },
-    onSubmit: (d, close, R) => {
-      if(!validateRequired(R)) return;
-      if(!d.parentPhone) throw new Error('هاتف ولي الأمر مطلوب');
-      const payload = { name: d.name, phone: d.phone, parentPhone: d.parentPhone, parentName: d.parentName, grade: d.grade };
-      const editingId = R.dataset.editing || u?.id;
-      if(editingId){
-        svc().updateStudent(editingId, payload);
-        if(d.legacyCode){ const cur = repo.get('users', editingId); repo.set('users', editingId, { ...cur, legacyCode: d.legacyCode.trim(), legacyCodes: [...new Set([...(cur.legacyCodes || []), d.legacyCode.trim()])] }); }
-        const cur = all.filter(g => (g.studentIds || []).includes(editingId)).map(g => g.id);
-        for(const g of all){ const want = selected.includes(g.id), has = cur.includes(g.id); if(want && !has) enrollStudent(editingId, g.id); if(!want && has) unenrollStudent(editingId, g.id); }
-        toast.success('اتحدّث ✅');
-      } else {
-        try { const res = svc().createStudent({ ...payload, legacyCode: d.legacyCode }); for(const gid of selected) enrollStudent(res.student.id, gid); toast.success('اتعمل ' + res.student.name + ' — ' + res.student.code); }
-        catch(e){ if(e.existing){ toast.warning('في تكرار — حمّلنا بياناته'); close(true); openStudentEditor({ id: e.existing.id, onDone }); return; } throw e; }
+    onSubmit:(d,close,R)=>{
+      const stage=R.querySelector('#gmStage').value, grade=R.querySelector('#gmGrade').value;
+      const strip=R.querySelector('#gmStrip').checked;
+      repo.set('users',sid,{ ...repo.get('users',sid), stage, grade, updatedAt:Date.now() });
+      let removed=0;
+      if(strip){
+        const after=repo.get('users',sid);
+        for(const g of studentGroups(sid)) if(gradeMismatch(after,g)){ try{ removeStudentFromGroup(sid,g.id); removed++; }catch{} }
       }
-      close(true); onDone?.();
-    }
-  });
+      EventBus.publish('users:changed',{id:sid});
+      EventBus.publish('assignment:changed',{studentId:sid});
+      close(true); confetti(80);
+      toast.success('اتحفظ الصف ✅'+(removed?' · اتشال '+removed+' اشتراك غلط':''));
+      done?.();
+    }});
 }
-export function openBulkRoster({ onDone } = {}){
-  const user = auth.getCurrentUser();
-  const teacher = user.role === 'assistant' ? repo.get('users', getAssignment(user.id)) : (user.role === 'teacher' ? user : null);
-  const all = groupsInScope(user);
-  let stage = 'ثانوي', selected = [], roster = [];
-  const render = R => {
-    const list = all.filter(g => g.stage === stage);
-    R.querySelector('#smGList').innerHTML = list.map(g => `<button type="button" class="sm-chip ${selected.includes(g.id) ? 'on' : ''}" data-gchip="${esc(g.id)}">${esc(g.name)} · ${esc(g.grade || '')}</button>`).join('') || '<span class="hub-muted">مفيش</span>';
-    R.querySelectorAll('#smGList [data-gchip]').forEach(c => c.onclick = () => { const gid = c.dataset.gchip; const i = selected.indexOf(gid); i >= 0 ? selected.splice(i, 1) : selected.push(gid); c.classList.toggle('on', selected.includes(gid)); });
-    R.querySelector('#rosterList').innerHTML = roster.length ? roster.map((r, i) => `<div class="hub-line"><span><b>${esc(r.name)}</b><div class="hub-muted num">${esc(r.phone || '—')} · أب: ${esc(r.parentPhone || '—')}</div>
-      ${r.dup ? `<button type="button" class="dup-chip sm" data-load-dup="${esc(r.dup.id)}">⚠️ مكرر: ${esc(r.dup.name)} — دوس للتعديل</button>` : '<span class="chip ok">جديد</span>'}</span>
-      <button class="btn btn-danger btn-sm" data-rm-row="${i}">✕</button></div>`).join('') : '<div class="hub-muted">الكشف فاضي</div>';
-    R.querySelector('#rosterCount').textContent = roster.length;
-    R.querySelectorAll('[data-rm-row]').forEach(b => b.onclick = () => { roster.splice(+b.dataset.rmRow, 1); render(R); });
-    R.querySelectorAll('[data-load-dup]').forEach(b => b.onclick = () => { R.closest('.efx-backdrop').querySelector('.efx-x').click(); openStudentEditor({ id: b.dataset.loadDup, onDone }); });
+function bulkGradeModal(ids,done){
+  const students=ids.map(id=>repo.get('users',id)).filter(Boolean);
+  if(!students.length) return;
+  openModal({ title:`🎓 تغيير صف ${students.length} طالب`, wide:true, submitLabel:'💾 طبّق',
+    bodyHtml:`<div class="sh">
+      <div class="sh-2">
+        <div class="sh-f"><label>المرحلة</label><select id="bgStage">${STAGES.map(x=>`<option>${esc(x)}</option>`).join('')}</select></div>
+        <div class="sh-f"><label>الصف</label><select id="bgGrade">${gradesOf('ثانوي').map(g=>`<option>${esc(g)}</option>`).join('')}</select></div>
+      </div>
+      <label class="sh-all" style="padding:11px 13px;border:1px solid var(--line2);border-radius:11px;background:rgba(4,6,26,.5)">
+        <input type="checkbox" id="bgStrip" checked><span>شيلهم من المجموعات اللي مش للصف الجديد</span></label>
+      <div class="sh-note amber">⚠️ هيتم تطبيق الصف على <b>${students.length}</b> طالب.</div>
+    </div>`,
+    onOpen:R=>{ const st=R.querySelector('#bgStage'), gr=R.querySelector('#bgGrade');
+      st.onchange=()=>{ gr.innerHTML=gradesOf(st.value).map(g=>`<option>${esc(g)}</option>`).join(''); }; },
+    onSubmit:(d,close,R)=>{
+      const stage=R.querySelector('#bgStage').value, grade=R.querySelector('#bgGrade').value, strip=R.querySelector('#bgStrip').checked;
+      let n=0,removed=0;
+      for(const s of students){
+        repo.set('users',s.id,{ ...repo.get('users',s.id), stage, grade, updatedAt:Date.now() }); n++;
+        if(strip){ const after=repo.get('users',s.id);
+          for(const g of studentGroups(s.id)) if(gradeMismatch(after,g)){ try{ removeStudentFromGroup(s.id,g.id); removed++; }catch{} } }
+      }
+      EventBus.publish('users:changed',{bulk:n});
+      close(true); confetti(100); toast.success('اتغيّر صف '+n+' طالب ✅'+(removed?' · '+removed+' اشتراك اتشال':''));
+      done?.();
+    }});
+}
+function groupsModal(sid,done){
+  const s=repo.get('users',sid);
+  const me=auth.getCurrentUser();
+  const canEdit=['admin','assistant','teacher'].includes(me?.role);
+  const render=R=>{
+    const box=R.querySelector('.efx-body')||R;
+    const gs=studentGroups(sid);
+    const out=repo.list('groups').filter(g=>!gs.some(x=>x.id===g.id)&&(!s.grade||!g.grade||g.grade===s.grade));
+    box.innerHTML=`<div class="sh">
+      <div class="sh-p" style="margin-bottom:10px">${avatarHTML(s,{size:44})}<div><b style="font-size:15px">${esc(s.name)}</b><small>${esc(s.code||'')} · ${esc(s.grade||'من غير صف')}</small></div></div>
+      <div class="sh-note"><b>مجموعاته (${gs.length})</b></div>
+      ${gs.length?gs.map(g=>{ const bad=gradeMismatch(s,g);
+        return `<div class="sh-grow" style="${bad?'border-color:rgba(248,113,113,.45);background:rgba(239,68,68,.06)':''}">
+          <div class="gt"><b>${esc(g.name)}${bad?' <span class="sh-pill rose">مش لصفه</span>':''}</b><small>${esc(g.grade||'—')} · ${esc(g.center||'—')}</small></div>
+          ${canEdit?`<button class="sh-b rose" data-rm="${esc(g.id)}">➖ شيل</button>`:''}</div>`; }).join(''):'<div class="sh-empty">مش في أي مجموعة</div>'}
+      ${canEdit&&out.length?`<div class="sh-note" style="margin-top:10px"><b>ضمّ لمجموعة (نفس الصف بس)</b></div>
+        <div class="sh-f"><select id="gmAdd">${out.map(g=>`<option value="${esc(g.id)}">${esc(g.name)} · ${esc(g.grade||'')} · ${esc(g.center||'')}</option>`).join('')}</select></div>
+        <div class="sh-acts"><button class="sh-b jade" data-add>➕ ضمّ</button></div>`:''}
+      ${canEdit&&!out.length&&s.grade?'<div class="sh-note amber">مفيش مجموعة تانية لصفه — اعمل مجموعة الأول.</div>':''}
+    </div>`;
+    paintAvatars(box,[s]).catch(()=>{});
+    box.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{
+      const g=repo.get('groups',b.dataset.rm);
+      openModal({ title:'➖ شيل من '+g.name, bodyHtml:modalNote('الطالب هيتشال من المجموعة ومن منصب الليدر لو كان ليدر. الدفعات والحضور بيفضلوا في السجل.'), submitLabel:'شيل',
+        onSubmit:(d,close)=>{ removeStudentFromGroup(sid,g.id); close(true); toast.info('اتشال ✅'); render(R); done?.(); }});
+    });
+    box.querySelector('[data-add]')?.addEventListener('click',()=>{
+      const gid=box.querySelector('#gmAdd').value;
+      try{ addStudentToGroup(sid,gid,{source:'students-hub'}); confetti(70); toast.success('اتضمّ ✅'); render(R); done?.(); }
+      catch(e){ toast.error(e.message); }
+    });
   };
-  openModal({
-    title: '📋 كشف مجمّع', wide: true, submitLabel: 'اعتمد الكشف ✅',
-    bodyHtml: `<div class="sm-block"><div class="rg-two">${selectField('المرحلة', 'stage', STAGES, stage)}${selectField('الصف', 'grade', gradesOf(stage), gradesOf(stage)[0])}</div></div>
-      ${teacher ? `<div class="sm-teacher">🔗 ${esc(teacher.name)}</div>` : ''}
-      <div class="sm-block"><div class="sm-btitle">👥 المجموعات</div><div class="sm-glist" id="smGList"></div></div>
-      <div class="sm-block"><div class="sm-btitle">➕ بيانات طالب</div>
-        <div class="rg-three"><input class="input" id="rwName" placeholder="الاسم * ثلاثي"><input class="input num" id="rwParent" placeholder="موبايل ولي الأمر *"><input class="input num" id="rwPhone" placeholder="موبايل الطالب"></div>
-        <div class="dup-list" id="rwDup"></div>
-        <div class="hub-row-actions"><button class="btn btn-info btn-sm" type="button" data-add-row>➕ للكشف</button><button class="btn btn-ghost btn-sm" type="button" data-paste>📋 لصق جماعي</button></div></div>
-      <div class="hub-meta">الكشف (<span class="num" id="rosterCount">0</span>)</div><div id="rosterList" class="hub-pick"></div>`,
-    onOpen: R => {
-      render(R);
-      R.querySelector('#f_stage').onchange = e => { stage = e.target.value; selected = []; R.querySelector('#f_grade').innerHTML = gradesOf(stage).map(g => `<option>${esc(g)}</option>`).join(''); render(R); };
-      const live = () => { const c = dupCandidates({ name: R.querySelector('#rwName').value, phone: R.querySelector('#rwPhone').value, parentPhone: R.querySelector('#rwParent').value });
-        R.querySelector('#rwDup').innerHTML = c.map(x => `<button type="button" class="dup-chip sm" data-rw-dup="${esc(x.s.id)}">⚠️ ${esc(x.s.name)} — ${esc(x.why)}</button>`).join('');
-        R.querySelectorAll('[data-rw-dup]').forEach(b => b.onclick = () => { R.closest('.efx-backdrop').querySelector('.efx-x').click(); openStudentEditor({ id: b.dataset.rwDup, onDone }); }); };
-      ['#rwName', '#rwPhone', '#rwParent'].forEach(s => R.querySelector(s).addEventListener('input', live));
-      R.querySelector('[data-add-row]').onclick = () => {
-        const name = R.querySelector('#rwName').value.trim(), parentPhone = R.querySelector('#rwParent').value.trim(), phone = R.querySelector('#rwPhone').value.trim();
-        if(name.length < 3) return toast.warning('اكتب الاسم ثلاثي');
-        if(!parentPhone) return toast.warning('موبايل ولي الأمر مطلوب');
-        const d = findDuplicateStudent({ name, phone, parentPhone });
-        roster.push({ name, phone, parentPhone, grade: R.querySelector('#f_grade').value, dup: d?.student || null });
-        R.querySelector('#rwName').value = ''; R.querySelector('#rwPhone').value = ''; R.querySelector('#rwDup').innerHTML = '';
-        render(R); R.querySelector('#rwName').focus();
-      };
-      R.querySelector('[data-paste]').onclick = () => openModal({ title: '📋 لصق جماعي', bodyHtml: modalNote('سطر لكل طالب: الاسم ، موبايل ولي الأمر ، موبايل الطالب') + '<textarea class="input" id="pasteBox" rows="6"></textarea>', submitLabel: 'ضيف',
-        onSubmit: (d, close, RR) => { const lines = RR.querySelector('#pasteBox').value.split('\n').map(l => l.trim()).filter(Boolean); for(const l of lines){ const p = l.split(/[،,]/).map(x => x.trim()); if(p[0] && p[1]) roster.push({ name: p[0], parentPhone: p[1], phone: p[2] || '', grade: R.querySelector('#f_grade').value, dup: findDuplicateStudent({ name: p[0], phone: p[2], parentPhone: p[1] })?.student || null }); } close(true); render(R); toast.success('اتضاف ' + lines.length); } });
-    },
-    onSubmit: (d, close) => {
-      if(!roster.length) throw new Error('الكشف فاضي');
-      if(!selected.length) throw new Error('اختار مجموعة');
-      let created = 0, dup = 0, fail = 0;
-      for(const row of roster){ try { const res = svc().createStudent({ ...row, source: 'bulk' }); for(const gid of selected) enrollStudent(res.student.id, gid); created++; } catch(e){ if(e.existing){ for(const gid of selected) enrollStudent(e.existing.id, gid); dup++; } else fail++; } }
-      close(true); toast.success('اتضاف ' + created + ' ✅' + (dup ? ' · مكرر اتضمّ ' + dup : '') + (fail ? ' · فشل ' + fail : '')); onDone?.();
-    }
-  });
+  openModal({ title:'🗂️ مجموعات الطالب', wide:true, submitLabel:false, bodyHtml:'<div></div>', onOpen:render });
 }
-function openLinkModal(groups){
-  if(!groups.length){ toast.warning('اعمل مجموعة الأول'); return; }
-  openModal({ title: '🔗 رابط تسجيل', wide: true, submitLabel: false,
-    bodyHtml: selectField('المجموعة', 'gid', groups.map(g => ({ value: g.id, label: g.name })), groups[0].id) + `<div class="rq-link"><input class="input num" id="lkUrl" readonly><button class="btn btn-primary btn-sm" data-copy>📋</button></div><div class="rq-qr"><img id="lkQr"></div>`,
-    onOpen: R => { const sync = () => { const url = signupLink(R.querySelector('#f_gid').value); R.querySelector('#lkUrl').value = url; R.querySelector('#lkQr').src = qrDataURI(url); }; R.querySelector('#f_gid').onchange = sync; sync(); R.querySelector('[data-copy]').onclick = async () => { try { await navigator.clipboard.writeText(R.querySelector('#lkUrl').value); toast.success('اتنسخ 📋'); } catch {} }; } });
+function deleteModal(sid,done){
+  const s=repo.get('users',sid);
+  if(!s){ toast.error('الطالب مش موجود'); return; }
+  const gs=studentGroups(sid);
+  const counts={ pay:repo.query('payments',p=>p.studentId===sid).length, att:repo.query('attendance',a=>(a.records||[]).some(r=>r.studentId===sid)).length,
+    pts:repo.query('manualPoints',p=>p.studentId===sid).length, ex:repo.query('examAttempts',a=>a.studentId===sid).length };
+  openModal({ title:'🗑️ حذف '+s.name, wide:true, submitLabel:'🗑️ احذف نهائياً',
+    bodyHtml: modalNote('الحذف <b>نهائي</b>. نسخة احتياطية بتتاخد الأول.')+
+      `<div class="sh"><div class="sh-note">
+        <b>${esc(s.name)}</b> · ${esc(s.code||'—')} · ${esc(s.grade||'—')}<br>
+        هيتشال من <b>${gs.length}</b> مجموعة · ${counts.pay} دفعة و${counts.att} سجل حضور و${counts.pts} حركة نقاط و${counts.ex} محاولة امتحان بتفضل في السجل.</div>
+        <div class="sh-f"><label>اكتب «حذف» للتأكيد</label><input id="dmC" placeholder="حذف"></div></div>`,
+    onSubmit:async(d,close,R)=>{
+      if(R.querySelector('#dmC').value.trim()!=='حذف') throw new Error('اكتب «حذف» بالظبط');
+      try{ sys.makeBackup('before-student-delete-'+sid); }catch{}
+      for(const g of gs){ try{ removeStudentFromGroup(sid,g.id); }catch{} }
+      repo.remove('users',sid);
+      try{ const im=await import('../../core/images.js'); await im.removeImage('student',sid); }catch{}
+      try{ auth.auditLog('student-delete',sid,{name:s.name,code:s.code}); }catch{}
+      EventBus.publish('users:changed',{deleted:sid});
+      close(true); toast.success('اتحذف '+s.name+' 🗑️'); done?.();
+    }});
 }
-function openQr(sid){
-  const u = repo.get('users', sid);
-  const url = new URL('student-qr.html?code=' + encodeURIComponent(u.code || ''), location.href).href.replace('/pages/', '/');
-  const uri = qrDataURI(url);
-  openModal({ title: '🏷️ ' + u.name, bodyHtml: `<div class="hub-qr"><img src="${uri}"><div><b>${esc(u.name)}</b><div class="num hub-code">${esc(u.code || '')}</div></div></div>`, submitLabel: 'تنزيل',
-    onSubmit: (d, close) => { const svg = decodeURIComponent(uri.split(',')[1]); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })); a.download = (u.code || u.id) + '.svg'; a.click(); close(true); } });
-}
+export default mountStudentsHub;

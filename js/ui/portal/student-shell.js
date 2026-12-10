@@ -1,4 +1,5 @@
-// Student shell — one membership source, cheap change detection, no render storms.
+// Student shell — wires the one-time welcome and the full-screen priority alerts,
+// keeps membership authoritative, and reacts to every live change without render storms.
 import { repo } from '../../core/repo.js';
 import { auth } from '../../core/auth.js';
 import { EventBus } from '../../core/bus.js';
@@ -9,6 +10,7 @@ import { safeMount } from '../../boot/common-page.js';
 import * as points from '../../domain/points.js';
 import { ratingBadgeHTML } from '../family/attendance-rating.js';
 import { studentGroups, leaderGroups, reconcileStudent, gradeMismatch } from '../../domain/enrollment-guard.js';
+import { viewMode, needsWelcome } from '../../domain/scan-access.js';
 
 const BASE = [
   { id:'home', icon:'🏠', label:'الرئيسية', mod:'./student-home.js', fns:['mountStudentHome'] },
@@ -33,24 +35,23 @@ const EVENTS = ['users:changed','groups:changed','assignment:changed','centers:c
  'points:added','reward:granted','store:changed','disputes:changed','images:changed','settings:changed',
  'schedule:changed','notify:changed','sync:remote'];
 
-let me=null, sections=[], active='home', mounting=false, timer=0, stopFloat=null, offs=[], iv=0, lastSig='';
+let me=null, sections=[], active='home', mounting=false, timer=0;
+let stopFloat=null, stopWelcome=null, stopAlerts=null, offs=[], iv=0, lastSig='';
 const root=()=>document.getElementById('sectionRoot');
 const fmt=n=>Number(n||0).toLocaleString('en-US');
 const num=(v,d=0)=>Number.isFinite(Number(v))?Number(v):d;
 export const leaderGroupsOf = sid => leaderGroups(sid);
-/** Cheap fingerprint — lengths + max timestamps only, no joins. */
 function signature(){
-  const gs = studentGroups(me.id), lead = leaderGroups(me.id);
-  const gMax = gs.reduce((m,g)=>Math.max(m,num(g.updatedAt)),0);
-  const exams = repo.query('exams', e => e.published !== false && gs.some(g=>g.id===e.groupId));
-  const att = repo.query('examAttempts', a => String(a.studentId)===String(me.id));
-  return [gs.length, gMax, lead.length, lead.map(g=>g.id).join(','),
-    exams.length, att.length, att.reduce((m,a)=>Math.max(m,num(a.releasedAt)),0),
-    num(me.updatedAt), num(me.grade)].join('|');
+  const gs=studentGroups(me.id), lead=leaderGroups(me.id);
+  const gMax=gs.reduce((m,g)=>Math.max(m,num(g.updatedAt)),0);
+  const exams=repo.query('exams',e=>e.published!==false&&gs.some(g=>g.id===e.groupId));
+  const att=repo.query('examAttempts',a=>String(a.studentId)===String(me.id));
+  return [gs.length,gMax,lead.length,lead.map(g=>g.id).join(','),exams.length,att.length,
+    att.reduce((m,a)=>Math.max(m,num(a.releasedAt)),0),num(me.updatedAt),num(me.grade)].join('|');
 }
 function buildSections(){
-  const lead = leaderGroups(me.id);
-  sections = lead.length ? [...BASE.slice(0,8), LEADER, ...BASE.slice(8)] : [...BASE];
+  const lead=leaderGroups(me.id);
+  sections = lead.length ? [...BASE.slice(0,8),LEADER,...BASE.slice(8)] : [...BASE];
   return lead;
 }
 export async function mountStudentShell(el, opts={}){
@@ -60,19 +61,40 @@ export async function mountStudentShell(el, opts={}){
     el.innerHTML=`<div class="card empty"><span class="ico">🎓</span>الحساب ده مش طالب.<div style="margin-top:12px"><a class="btn btn-primary" href="${pageUrl(auth.routeFor(me.role).replace(/^pages\//,''))}">افتح لوحتك</a></div></div>`;
     return;
   }
-  // repair drift once on entry so "removed from all groups" is truly reflected
-  try { reconcileStudent(me.id); } catch {}
+  try{ reconcileStudent(me.id); }catch{}
   me = repo.get('users', me.id) || me;
   buildSections(); buildNav();
   lastSig = signature();
-  try{ const m=await import('./rewards-card.js'); if(stopFloat) stopFloat(); stopFloat=m.watchRewardsFloat({user:me,studentId:me.id}); }catch(e){ console.info('[nudge]',e?.message); }
+
+  // ── one-time welcome (fires on ANY entry, not just barcode) ──
+  try{
+    const w = await import('./welcome-page.js');
+    if(stopWelcome) stopWelcome();
+    stopWelcome = w.watchWelcome({ user: me });
+  }catch(e){ console.info('[welcome]', e?.message); }
+
+  // ── full-screen priority alerts (after welcome closes) ──
+  try{
+    const a = await import('./priority-alerts.js');
+    if(stopAlerts) stopAlerts();
+    const parent = viewMode()==='parent';
+    stopAlerts = a.watchPriorityAlerts({ user: me, parent });
+  }catch(e){ console.info('[alerts]', e?.message); }
+
+  // ── floating profile nudge ──
+  try{
+    const m = await import('./rewards-card.js');
+    if(stopFloat) stopFloat();
+    stopFloat = m.watchRewardsFloat({ user: me, studentId: me.id });
+  }catch(e){ console.info('[nudge]', e?.message); }
+
   addEventListener('hashchange', fromHash);
   offs.forEach(f=>{ try{ f(); }catch{} }); offs=[]; clearInterval(iv);
   const react = () => {
     clearTimeout(timer);
-    timer = setTimeout(() => {
+    timer = setTimeout(()=>{
       if(document.querySelector('.efx-backdrop')) return;
-      try { reconcileStudent(me.id); } catch {}
+      try{ reconcileStudent(me.id); }catch{}
       me = repo.get('users', me.id) || me;
       const sig = signature();
       if(sig === lastSig) return;
@@ -86,7 +108,7 @@ export async function mountStudentShell(el, opts={}){
     }, 400);
   };
   for(const ev of EVENTS) offs.push(EventBus.subscribe(ev, react));
-  iv = setInterval(() => { if(!document.hidden) react(); }, 30000);
+  iv = setInterval(()=>{ if(!document.hidden) react(); }, 30000);
   offs.push(()=>clearInterval(iv));
   await fromHash();
 }
@@ -153,5 +175,11 @@ function fallback(el,sec){
     <div class="sd-acts" style="justify-content:center;margin-top:12px"><button class="btn btn-primary btn-sm" data-h>🏠 الرئيسية</button><button class="btn btn-ghost btn-sm" data-r>🔄 إعادة</button></div></div>`;
   el.querySelector('[data-h]')?.addEventListener('click',()=>{ location.hash='#home'; });
   el.querySelector('[data-r]')?.addEventListener('click',()=>mountActive());
+}
+export function disposeStudentShell(){
+  offs.forEach(f=>{ try{ f(); }catch{} }); offs=[];
+  clearInterval(iv); clearTimeout(timer);
+  [stopFloat,stopWelcome,stopAlerts].forEach(f=>{ try{ f?.(); }catch{} });
+  stopFloat=stopWelcome=stopAlerts=null;
 }
 export default mountStudentShell;

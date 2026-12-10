@@ -1,12 +1,12 @@
-// Parent boot — settings now resolves reliably; attendance uses the commitment view.
+// Parent boot — same welcome/alerts pipeline as the student, parent-worded copy.
 import { bootPage, safeMount } from './common-page.js';
 import { repo } from '../core/repo.js';
-import { auth } from '../core/auth.js';
 import { EventBus } from '../core/bus.js';
 import { esc } from '../ui/components/modal.js';
 import { childrenOf } from '../domain/assignments.js';
 import { initImageGuard } from '../core/images.js';
 import { changedSince, enterSection, paintBadge, ensureCss as actCss } from '../ui/components/activity.js';
+import { setViewMode } from '../domain/scan-access.js';
 
 const SECTIONS = [
   { id:'home', icon:'🏠', label:'نظرة عامة', mod:'../ui/portal/parent-home.js', fns:['mountParentHome'] },
@@ -27,7 +27,7 @@ const EVENT_MAP = {
   'grades:approved':['home','grades'], 'content:changed':['posts'],
   'images:changed':['home','settings'], 'settings:changed':['settings'], 'sync:remote':['*']
 };
-let ctx=null, kids=[], active='home', entered=null, mounting=false, timer=0;
+let ctx=null, kids=[], active='home', entered=null, mounting=false, timer=0, stopAlerts=null;
 const pending=new Set();
 const root=()=>document.getElementById('sectionRoot');
 const idle=fn=>(window.requestIdleCallback?requestIdleCallback(fn,{timeout:1200}):setTimeout(fn,60));
@@ -40,16 +40,25 @@ async function main(){
   if(!ctx) return;
   actCss();
   try{ initImageGuard(); }catch{}
-  const q = new URLSearchParams(location.search);
-  const childId = q.get('child');
-  kids = ctx.user.role === 'parent' ? childrenOf(ctx.user) : [ctx.user];
+  const q=new URLSearchParams(location.search);
+  const childId=q.get('child');
+  kids = ctx.user.role==='parent' ? childrenOf(ctx.user) : [ctx.user];
   if(childId){
-    const c = repo.get('users', childId);
-    if(c && !kids.some(k=>k.id===childId)) kids = [c, ...kids];
-    if(c) kids = [c, ...kids.filter(k=>k.id!==childId)];
+    const c=repo.get('users',childId);
+    if(c) kids=[c,...kids.filter(k=>k.id!==childId)];
   }
   window.__efParentKids = kids;
+  try{ setViewMode('parent'); }catch{}
   buildNav();
+
+  // full-screen alerts for the first child, parent-worded
+  try{
+    const a=await import('../ui/portal/priority-alerts.js');
+    if(stopAlerts) stopAlerts();
+    const target = kids[0];
+    if(target) stopAlerts = a.watchPriorityAlerts({ user: target, parent: true });
+  }catch(e){ console.info('[alerts]',e?.message); }
+
   addEventListener('hashchange', fromHash);
   for(const ev of Object.keys(EVENT_MAP)){
     EventBus.subscribe(ev, ()=>{
@@ -80,9 +89,9 @@ function paintDots(){
 }
 function buildNav(){
   const nav=document.getElementById('sideNav'); if(!nav) return;
-  const label = ctx.user.role==='parent' ? `${kids.length} ${kids.length===1?'ابن':'أبناء'}` : 'حساب طالب';
+  const label = ctx.user.role==='parent' ? `${kids.length} ${kids.length===1?'ابن':'أبناء'}` : 'وضع ولي الأمر';
   nav.innerHTML=`<div class="ps-navhead" style="padding:11px 13px;border-radius:13px;background:linear-gradient(135deg,rgba(124,109,242,.2),rgba(34,211,238,.08));border:1px solid rgba(124,109,242,.34);margin-bottom:6px">
-      <b style="display:block;font-size:13px;font-weight:900;color:#f0f3ff">${esc(ctx.user.name)}</b>
+      <b style="display:block;font-size:13px;font-weight:900;color:#f0f3ff">${esc(kids[0]?.name||ctx.user.name)}</b>
       <span style="display:inline-block;margin-top:5px;font-size:10px;font-weight:800;padding:2px 10px;border-radius:99px;background:rgba(52,211,153,.18);color:#4ade80">${esc(label)}</span></div>`+
     SECTIONS.map(s=>`<button class="ps-nav" data-nav="${s.id}" title="${esc(s.label)}"><span>${s.icon}</span><b>${esc(s.label)}</b><i class="ps-dot" data-dot="${s.id}"></i></button>`).join('');
   nav.querySelectorAll('[data-nav]').forEach(b=>b.onclick=()=>{ location.hash='#'+b.dataset.nav; });
@@ -98,13 +107,13 @@ async function mountActive(){
     if(entered!==active){ enterSection(active); entered=active; }
     const el=root(); if(!el) return;
     el.innerHTML='<div class="card"><div class="skeleton" style="height:20px;width:38%;margin-bottom:14px"></div><div class="skeleton" style="height:130px"></div></div>';
-    const opts={ user:ctx.user, kids, studentId:kids[0]?.id, sid:kids[0]?.id, onChanged:()=>mountActive() };
+    const opts={ user:kids[0]||ctx.user, kids, studentId:kids[0]?.id, sid:kids[0]?.id, parent:true, onChanged:()=>mountActive() };
     const chain = sec.chain || [{ mod:sec.mod, fns:sec.fns }];
     let ok=false;
     for(const item of chain){
       try{
-        const mod = await import(item.mod);
-        const fn = item.fns.map(n=>mod[n]).find(f=>typeof f==='function');
+        const mod=await import(item.mod);
+        const fn=item.fns.map(n=>mod[n]).find(f=>typeof f==='function');
         if(fn){ await safeMount(sec.label, fn, el, opts); ok=true; break; }
       }catch(e){ console.info('[parent]', item.mod, e?.message||e); }
     }

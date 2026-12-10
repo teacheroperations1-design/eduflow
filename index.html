@@ -1,194 +1,21 @@
 <!doctype html>
 <html lang="ar" dir="rtl" data-theme="dark">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#6d6df2">
-  <meta name="description" content="EduFlow — منصة إدارة الطلاب والدروس: حضور بالباركود · تحصيل · امتحانات · نقاط · متابعة ولي الأمر">
-  <title>EduFlow — إدارة الطلاب والدروس</title>
-  <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/tokens.css">
-  <link rel="stylesheet" href="css/base.css">
-  <style>
-    *,*::before,*::after{box-sizing:border-box}
-    html,body{margin:0;padding:0;width:100%;min-height:100%;overflow-x:hidden}
-    body{background:#04061a;color:#eef2ff;font-family:'Cairo',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-    .ix{position:relative;min-height:100vh;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 18px;overflow:hidden}
-    .ix-bg{position:fixed;inset:0;z-index:0;pointer-events:none;
-      background:radial-gradient(1200px 700px at 84% -14%,rgba(124,109,242,.26),transparent 62%),
-                 radial-gradient(900px 560px at 6% 112%,rgba(34,211,238,.15),transparent 60%),#04061a}
-    .ix-bg::after{content:"";position:absolute;inset:0;opacity:.05;background-image:radial-gradient(rgba(255,255,255,.7) 1px,transparent 1px);background-size:26px 26px}
-    .ix-orb{position:fixed;border-radius:50%;filter:blur(64px);pointer-events:none;z-index:0;opacity:.42}
-    .ix-orb.a{width:340px;height:340px;top:-100px;right:-80px;background:radial-gradient(circle,rgba(124,109,242,.6),transparent 68%);animation:ixF 17s ease-in-out infinite}
-    .ix-orb.b{width:280px;height:280px;bottom:-80px;left:-60px;background:radial-gradient(circle,rgba(34,211,238,.45),transparent 68%);animation:ixF 21s ease-in-out infinite reverse}
-    @keyframes ixF{0%,100%{transform:translate(0,0)}50%{transform:translate(-26px,24px)}}
-    @keyframes ixIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
-    @keyframes ixSpin{to{transform:rotate(360deg)}}
-    @keyframes ixPulse{0%,100%{opacity:.5}50%{opacity:1}}
-    .ix-wrap{position:relative;z-index:1;width:100%;max-width:560px;animation:ixIn .55s cubic-bezier(.2,.85,.3,1) both}
-    .ix-brand{display:flex;align-items:center;justify-content:center;gap:15px;margin-bottom:26px}
-    .ix-brand img{width:62px;height:62px;border-radius:19px;background:#fff;padding:8px;flex:none;
-      box-shadow:0 14px 38px rgba(124,109,242,.42);border:1px solid rgba(255,255,255,.2)}
-    .ix-brand .bt{text-align:start;min-width:0}
-    .ix-brand b{display:block;font-size:27px;font-weight:900;line-height:1.2;
-      background:linear-gradient(120deg,#fff,#c7c7ff 58%,#a5f3fc);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
-    .ix-brand small{display:block;font-size:12px;color:#8895b8;margin-top:3px;font-weight:700}
-    .ix-card{background:linear-gradient(155deg,rgba(13,21,51,.94),rgba(8,13,36,.88));border:1px solid rgba(139,148,255,.18);
-      border-radius:26px;padding:30px 26px;box-shadow:0 32px 84px rgba(3,6,22,.66),0 0 0 1px rgba(255,255,255,.04) inset;
-      backdrop-filter:blur(18px);position:relative;overflow:hidden;text-align:center}
-    .ix-card::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#7c6df2,#a78bfa,#22d3ee)}
-    .ix-spin{width:46px;height:46px;margin:0 auto 18px;border:3px solid rgba(124,109,242,.2);border-top-color:#a78bfa;border-radius:50%;animation:ixSpin .85s linear infinite}
-    .ix-card h1{font-size:20px;font-weight:900;margin:0 0 8px;line-height:1.4}
-    .ix-card p{font-size:13px;color:#c3cde6;margin:0;line-height:1.9}
-    .ix-state{font-size:11.5px;color:#8895b8;margin-top:14px;font-family:'Poppins',monospace;animation:ixPulse 1.6s ease-in-out infinite}
-    .ix-acts{display:flex;flex-direction:column;gap:10px;margin-top:22px}
-    .ix-btn{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:9px;width:100%;
-      padding:15px 20px;border-radius:15px;border:none;background:linear-gradient(135deg,#7c6df2,#5b4fd6);color:#fff;
-      font-family:inherit;font-size:15px;font-weight:900;cursor:pointer;text-decoration:none;
-      transition:transform .18s cubic-bezier(.2,.85,.3,1),box-shadow .18s;box-shadow:0 10px 28px rgba(92,79,214,.4)}
-    .ix-btn::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 32%,rgba(255,255,255,.26),transparent 68%);transform:translateX(-130%);transition:transform .65s cubic-bezier(.2,.85,.3,1)}
-    .ix-btn:hover::after{transform:translateX(130%)}
-    .ix-btn:hover{transform:translateY(-3px);box-shadow:0 18px 40px rgba(92,79,214,.55)}
-    .ix-btn:active{transform:translateY(0) scale(.98)}
-    .ix-btn.jade{background:linear-gradient(135deg,#34d399,#059669);box-shadow:0 10px 28px rgba(5,150,105,.36)}
-    .ix-btn.gh{background:rgba(9,14,34,.7);border:1px solid rgba(148,163,184,.2);color:#c3cde6;box-shadow:none;font-size:13.5px;padding:13px 18px}
-    .ix-btn.gh:hover{border-color:rgba(167,139,250,.55);color:#a78bfa;background:rgba(124,109,242,.1)}
-    .ix-row{display:flex;gap:10px;flex-wrap:wrap}
-    .ix-row .ix-btn{flex:1;min-width:140px}
-    .ix-feats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:22px}
-    .ix-feat{background:rgba(4,7,26,.5);border:1px solid rgba(148,163,184,.12);border-radius:14px;padding:14px 10px;text-align:center}
-    .ix-feat i{font-style:normal;font-size:22px;display:block;margin-bottom:6px}
-    .ix-feat b{display:block;font-size:11.5px;font-weight:800;line-height:1.4}
-    .ix-feat small{display:block;font-size:9.5px;color:#8895b8;margin-top:3px;line-height:1.5}
-    .ix-foot{position:relative;z-index:1;text-align:center;margin-top:24px;font-size:11.5px;color:#8895b8;line-height:1.9}
-    .ix-foot a{color:#a78bfa;text-decoration:none;font-weight:800}
-    .ix-foot a:hover{text-decoration:underline}
-    .ix-theme{position:fixed;top:16px;left:16px;z-index:5;width:40px;height:40px;border-radius:12px;
-      border:1px solid rgba(148,163,184,.2);background:rgba(9,14,34,.7);color:#c3cde6;cursor:pointer;font-size:16px;backdrop-filter:blur(10px);transition:.18s}
-    .ix-theme:hover{border-color:rgba(167,139,250,.5);color:#a78bfa;transform:translateY(-2px)}
-    .ix-err{background:rgba(239,68,68,.1);border:1px solid rgba(248,113,113,.35);color:#f87171;border-radius:13px;
-      padding:12px 15px;font-size:12px;font-weight:700;line-height:1.75;margin-top:16px;text-align:start}
-    @media (max-width:560px){
-      .ix{padding:18px 13px}
-      .ix-card{padding:22px 18px;border-radius:22px}
-      .ix-brand img{width:52px;height:52px}
-      .ix-brand b{font-size:23px}
-      .ix-feats{grid-template-columns:repeat(2,1fr)}
-      .ix-row .ix-btn{min-width:100%}
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#7c6df2">
+<meta name="description" content="EduFlow — منصة إدارة السناتر: حضور بالباركود · دفتر تحصيل · امتحانات أونلاين · نقاط وجوايز · متابعة ولي الأمر">
+<title>EduFlow — منصة إدارة السناتر والدروس</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/pages/public.css">
 </head>
-<body>
-  <div class="ix-bg"></div><div class="ix-orb a"></div><div class="ix-orb b"></div>
-  <button class="ix-theme" id="ixTheme" title="تبديل الثيم">☀️</button>
-  <main class="ix">
-    <div class="ix-wrap">
-      <div class="ix-brand">
-        <img src="icon.svg" alt="" id="ixLogo">
-        <div class="bt"><b id="ixName">EduFlow</b><small id="ixCompany">Habbash Group</small></div>
-      </div>
-      <div class="ix-card" id="ixCard">
-        <div class="ix-spin"></div>
-        <h1>بنجهّز المنصة…</h1>
-        <p>لحظة واحدة وبنفتحلك لوحتك.</p>
-        <div class="ix-state" id="ixState">initializing</div>
-      </div>
-      <div class="ix-foot">
-        الدعم <a id="ixWa" href="https://wa.me/201505497845" target="_blank" rel="noopener">01505497845</a>
-        · <a href="pages/about.html">من نحن</a>
-        · <a href="pages/teachers.html">الأساتذة</a>
-      </div>
-    </div>
-  </main>
-
-  <script src="js/boot/health-check.js"></script>
-  <script type="module">
-    import { initCore, initDatabase, applyBranding } from './js/core/init.js';
-    import { repo } from './js/core/repo.js';
-    import { auth } from './js/core/auth.js';
-
-    const card = document.getElementById('ixCard');
-    const state = document.getElementById('ixState');
-    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-    const say = t => { if(state) state.textContent = t; };
-    window._pageReady = true;
-
-    document.getElementById('ixTheme').onclick = () => {
-      const t = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
-      document.documentElement.dataset.theme = t;
-      document.documentElement.setAttribute('data-theme', t);
-      try { localStorage.setItem('eduflow_theme', t); } catch {}
-      document.getElementById('ixTheme').textContent = t === 'light' ? '🌙' : '☀️';
-    };
-
-    boot();
-    async function boot(){
-      try {
-        say('core');
-        initCore();
-        say('database');
-        await initDatabase();
-        say('branding');
-        try { await applyBranding(); } catch {}
-        paintBrand();
-        say('session');
-        const me = auth.getCurrentUser();
-        if(me && me.active !== false){
-          card.innerHTML = `<div class="ix-spin"></div><h1>أهلاً ${esc(String(me.name||'').split(' ')[0])} 👋</h1>
-            <p>بنفتح ${esc(roleAr(me.role))}…</p><div class="ix-state">redirecting</div>`;
-          setTimeout(() => location.replace(auth.routeFor(me.role)), 420);
-          return;
-        }
-        landing();
-      } catch(e){
-        card.innerHTML = `<h1>⚠️ مشكلة في التحميل</h1><p>${esc(e?.message || e)}</p>
-          <div class="ix-err">جرّب تحديث قوي (Ctrl+Shift+R). لو استمرت المشكلة افتح الكونسول وابعت الخطأ للدعم.</div>
-          <div class="ix-acts"><button class="ix-btn" onclick="location.reload()">🔄 إعادة المحاولة</button>
-            <a class="ix-btn gh" href="pages/login.html">🔑 صفحة الدخول</a></div>`;
-      }
-    }
-    function roleAr(r){
-      return { admin:'لوحة الأدمن', assistant:'لوحة الأسست', teacher:'لوحة الأستاذ', student:'داشبوردك', parent:'لوحة ولي الأمر' }[r] || 'لوحتك';
-    }
-    function paintBrand(){
-      try {
-        const b = JSON.parse(localStorage.getItem('eduflow_brand') || 'null');
-        const m = repo.get('meta','platform') || {};
-        const name = m.name || b?.name || 'EduFlow';
-        const company = m.company || b?.company || 'Habbash Group';
-        const phone = m.supportPhone || b?.supportPhone || '01505497845';
-        document.getElementById('ixName').textContent = name;
-        document.getElementById('ixCompany').textContent = company;
-        const wa = document.getElementById('ixWa');
-        wa.textContent = phone;
-        wa.href = 'https://wa.me/' + String(phone).replace(/\D/g,'').replace(/^0/,'2');
-        document.title = name + ' — إدارة الطلاب والدروس';
-      } catch {}
-    }
-    function landing(){
-      say('ready');
-      card.innerHTML = `
-        <h1>منصة إدارة الطلاب والدروس</h1>
-        <p>حضور بالباركود · تحصيل منظّم · امتحانات أونلاين · نقاط وجوايز · متابعة ولي الأمر</p>
-        <div class="ix-feats">
-          <div class="ix-feat"><i>📸</i><b>حضور بالباركود</b><small>امسح كارنيهك وقت الحصة</small></div>
-          <div class="ix-feat"><i>💰</i><b>تحصيل وتسويات</b><small>دفتر مربعات ومطالبات</small></div>
-          <div class="ix-feat"><i>📝</i><b>امتحانات</b><small>5 أنواع · تصحيح فوري</small></div>
-          <div class="ix-feat"><i>✨</i><b>نقاط وجوايز</b><small>متجر واستبدال</small></div>
-        </div>
-        <div class="ix-acts">
-          <a class="ix-btn" href="pages/login.html">🔑 تسجيل الدخول</a>
-          <div class="ix-row">
-            <a class="ix-btn jade" href="student-qr.html">📸 امسح الكارنيه</a>
-            <a class="ix-btn gh" href="pages/register.html">📝 سجّل طلب</a>
-          </div>
-          <a class="ix-btn gh" href="pages/go.html">🎓 بوابة الطالب بالكود</a>
-        </div>`;
-    }
-  </script>
+<body data-page="home">
+<main id="pubRoot"></main>
+<script src="js/boot/health-check.js"></script>
+<script type="module" src="js/boot/public-pages.js"></script>
 </body>
 </html>

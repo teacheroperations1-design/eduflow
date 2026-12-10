@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#7c6df2">
+<title>إجراء أكاديمي — EduFlow</title>
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;padding:0;min-height:100%;overflow-x:hidden}
+body{background:radial-gradient(1000px 700px at 86% -10%,rgba(124,109,242,.3),transparent 62%),radial-gradient(820px 560px at 4% 108%,rgba(34,211,238,.18),transparent 60%),#04051a}
+</style>
+</head>
+<body>
+<main id="aaRoot"></main>
+<script type="module">
+import { initCore, initDatabase } from '../js/core/init.js';
+import { auth } from '../js/core/auth.js';
+import { mountAcademicActions } from '../js/ui/users/academic-actions.js';
+window._pageReady=true;
+const root=document.getElementById('aaRoot');
+root.innerHTML='<div style="max-width:520px;margin:80px auto;text-align:center;font-family:Cairo,sans-serif;color:#c6cfe8"><div style="width:44px;height:44px;border:3px solid rgba(124,109,242,.2);border-top-color:#a78bfa;border-radius:50%;margin:0 auto 16px;animation:s .85s linear infinite"></div><b>بنحمّل…</b></div><style>@keyframes s{to{transform:rotate(360deg)}}</style>';
+try{
+  initCore(); await initDatabase();
+  const me=auth.requireRole(['admin','assistant','teacher']);
+  if(me){ try{ const sec=await import('../js/core/secrets.js'); sec.initSecrets((await import('../js/core/repo.js')).repo); sec.setViewer(me); }catch{}
+    await mountAcademicActions(root,{ user:me }); }
+}catch(e){
+  root.innerHTML='<div style="max-width:520px;margin:80px auto;text-align:center;font-family:Cairo,sans-serif;color:#f87171;padding:20px"><b>مشكلة في التحميل</b><p style="color:#8b97ba;font-size:13px">'+String(e?.message||e)+'</p><a href="login.html" style="color:#a78bfa;font-weight:800">🔑 صفحة الدخول</a></div>';
+}
+</script>
+</body>
+</html>
